@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+
+namespace ContactFolders.Storage;
+
+// Everything the mod remembers for one Resonite account. Contacts are always keyed by user ID ("U-..."), never by
+// username, since usernames can change. Plain data only, so any store (local file now, cloud later) can carry it.
+// Fields added in later versions get defaults, so older files load unchanged.
+public sealed class FolderData
+{
+    public const int CurrentVersion = 3;
+
+    public int Version { get; set; } = CurrentVersion;
+
+    // In display order, top to bottom.
+    public List<FolderEntry> Folders { get; set; } = [];
+
+    // Contact user ID -> folder ID. A contact is in at most one folder.
+    public Dictionary<string, string> Members { get; set; } = [];
+
+    // v2: pinned contact user IDs, in the order they were pinned. A pinned contact shows only in Pinned, and goes
+    // back to its folder (if any) when unpinned.
+    public List<string> Pinned { get; set; } = [];
+
+    // v2: collapse state of the two built-in folders.
+    public bool PinnedCollapsed { get; set; }
+    public bool InactiveCollapsed { get; set; } = true;
+
+    // v2: when the mod last saw each contact online (UTC). Resonite doesn't tell clients when an offline contact was
+    // last online, so the mod records it itself while it runs.
+    public Dictionary<string, DateTime> LastSeenOnline { get; set; } = [];
+
+    // v2: when the mod started recording LastSeenOnline (UTC). For reference only.
+    public DateTime? TrackingSince { get; set; }
+
+    // v3: contacts seen online running only a headless session. Remembered, because once offline nothing tells
+    // a client what kind of account it was.
+    public List<string> HeadlessAccounts { get; set; } = [];
+    public bool HeadlessCollapsed { get; set; }
+}
+
+public sealed class FolderEntry
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public bool Collapsed { get; set; }
+}

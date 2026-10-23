@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+using FrooxEngine;
+using FrooxEngine.UIX;
+using HarmonyLib;
+
+namespace ContactFolders;
+
+// Checks, before anything is patched, that every engine member the mod touches still exists with the type we expect.
+// We compile against publicized assemblies, so code like `dialog._listRoot` reads a private field directly. If a
+// Resonite update renames that field, nothing fails at build time: the method using it throws MissingFieldException
+// the first time it runs. Checking up front by name turns that into one clear log line and a clean "stay off".
+internal static class EngineCheck
+{
+    private static readonly (string Name, Type Type)[] DialogFields =
+    [
+        ("_listRoot", typeof(SyncRef<Slot>)),
+        ("_contactItems", typeof(Dictionary<string, ContactItem>)),
+        ("sortList", typeof(bool)),
+        ("_searchBar", typeof(SyncRef<TextField>)),
+        ("actionsUi", typeof(UIBuilder)),
+        ("_searchResultItems", typeof(List<ContactItem>)),
+        ("globalSearchTimer", typeof(double)),
+    ];
+
+    private static readonly (string Name, Type[] Parameters)[] DialogMethods =
+    [
+        ("OnAttach", []),
+        ("OnCommonUpdate", []),
+        ("GetOrderNumber", [typeof(ContactItem)]),
+        ("SearchTextChanged", [typeof(TextEditor)]),
+        ("UpdateSelectedContactUI", []),
+        ("UpdateContactItem", [typeof(SkyFrost.Base.ContactData)]),
+        ("OpenContactPage", [typeof(string)]),
+    ];
+
+    public static List<string> FindMissingMembers()
+    {
+        var missing = new List<string>();
+        foreach (var (name, type) in DialogFields)
+        {
+            var field = AccessTools.DeclaredField(typeof(ContactsDialog), name);
+            if (field == null || field.FieldType != type) missing.Add($"ContactsDialog.{name} ({type.Name})");
+        }
+        foreach (var (name, parameters) in DialogMethods)
+            if (AccessTools.DeclaredMethod(typeof(ContactsDialog), name, parameters) == null) missing.Add($"ContactsDialog.{name}()");
+
+        foreach (var name in new[] { "HasMessages", "Contact", "Data", "Username", "AlternateNames" })
+            if (AccessTools.DeclaredProperty(typeof(ContactItem), name) == null) missing.Add("ContactItem." + name);
+        if (AccessTools.DeclaredProperty(typeof(ContactsDialog), "SelectedContact") == null) missing.Add("ContactsDialog.SelectedContact");
+        if (AccessTools.DeclaredField(typeof(ContactItem), "_alternateNames")?.FieldType != typeof(SyncFieldList<string>))
+            missing.Add("ContactItem._alternateNames");
+        if (AccessTools.DeclaredField(typeof(ContactItem), "_dialog")?.FieldType != typeof(ContactsDialog))
+            missing.Add("ContactItem._dialog");
+        if (AccessTools.DeclaredMethod(typeof(ContactItem), "Update", [typeof(SkyFrost.Base.Contact), typeof(SkyFrost.Base.ContactData)]) == null)
+            missing.Add("ContactItem.Update(Contact, ContactData)");
+        // Status data the Inactive folder relies on (SkyFrost.Base, the cloud client library).
+        if (AccessTools.Property(typeof(SkyFrost.Base.ContactData), "CurrentStatus") == null) missing.Add("ContactData.CurrentStatus");
+        if (AccessTools.Property(typeof(SkyFrost.Base.UserStatus), "OnlineStatus") == null) missing.Add("UserStatus.OnlineStatus");
+        if (AccessTools.DeclaredMethod(typeof(Userspace), "OpenContextMenu", [typeof(Slot), typeof(ContextMenuOptions), typeof(Func<ContextMenu, System.Threading.Tasks.Task>)]) == null)
+            missing.Add("Userspace.OpenContextMenu");
+        if (AccessTools.TypeByName("FrooxEngine.UIX.UIBuilder") != typeof(UIBuilder)) missing.Add("UIBuilder");
+        return missing;
+    }
+}
