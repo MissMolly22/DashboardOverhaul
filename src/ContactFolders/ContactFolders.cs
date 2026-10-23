@@ -13,7 +13,8 @@ public class ContactFolders : ResoniteMod
 
     public override string Name => "ContactFolders";
     public override string Author => "Miss-Molly";
-    public override string Version => "0.1.0";
+    public override string Version => "1.0.0";
+    public override string Link => "https://github.com/MissMolly22/ContactFolders";
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> SimulateFailure = new("simulate_failure",
