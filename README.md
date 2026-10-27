@@ -1,8 +1,11 @@
 # ContactsTabOverhaul
 
 A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) mod that reworks Resonite's
-Contacts screen: folders (your own and automatic ones), pins, notes, a cleaner action row, a people list for
-sessions, and a faster list to open and search.
+Contacts screen: folders (your own and automatic ones), pins, notes, a cleaner action row, per-person personal space
+and nameplate switches, a people list for sessions, and a faster list to open and search.
+
+> **Note:** this is a vibe-coded mod. It was made with [Claude Code](https://claude.com/claude-code), Anthropic's AI
+> coding assistant: I described what I wanted and tested every step in-game, and Claude wrote the code.
 
 *Formerly ContactFolders. If you're upgrading from 1.0, see [Upgrading from ContactFolders](#upgrading-from-contactfolders).*
 
