@@ -7,10 +7,13 @@ using ResoniteModLoader;
 
 namespace ContactFolders.Storage;
 
-// One JSON file per account: <Resonite>/rml_config/ContactFolders/<user ID>.json.
+// One JSON file per account: %AppData%\ContactFolders\<user ID>.json. It lives outside the game folder, so it
+// survives removing the mod, clearing rml_config, or reinstalling Resonite. (Under Proton on Linux, %AppData% is
+// inside Resonite's Proton prefix.) Files from older versions in <Resonite>/rml_config/ContactFolders are copied
+// over the first time an account loads; the old file is left where it was.
 // Saves are serialized on the caller's thread (so the snapshot can't change underneath us) and written on a
 // background thread, via a temp file and a rename, so a crash mid-write can never leave a half-written file.
-public sealed class JsonFolderStore(string directory) : IFolderStore
+public sealed class JsonFolderStore(string directory, string? legacyDirectory = null) : IFolderStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
@@ -19,7 +22,14 @@ public sealed class JsonFolderStore(string directory) : IFolderStore
 
     public static string DefaultDirectory()
     {
-        // RML lives in <Resonite>/Libraries; its config folder is beside that.
+        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        return string.IsNullOrEmpty(appData) ? LegacyDirectory() : Path.Combine(appData, "ContactFolders");
+    }
+
+    // Where versions up to 1.0 kept their files: <Resonite>/rml_config/ContactFolders. RML lives in
+    // <Resonite>/Libraries, so its config folder is beside that.
+    public static string LegacyDirectory()
+    {
         string? libraries = Path.GetDirectoryName(typeof(ResoniteMod).Assembly.Location);
         string root = libraries != null ? Path.GetDirectoryName(libraries) ?? AppContext.BaseDirectory : AppContext.BaseDirectory;
         return Path.Combine(root, "rml_config", "ContactFolders");
@@ -28,6 +38,7 @@ public sealed class JsonFolderStore(string directory) : IFolderStore
     public FolderData Load(string ownerId)
     {
         string path = PathFor(ownerId);
+        if (!File.Exists(path)) CopyFromLegacy(ownerId, path);
         if (!File.Exists(path)) return new FolderData();
         try
         {
@@ -37,6 +48,7 @@ public sealed class JsonFolderStore(string directory) : IFolderStore
             data.Pinned ??= [];
             data.LastSeenOnline ??= [];
             data.HeadlessAccounts ??= [];
+            data.Notes ??= [];
             data.Version = FolderData.CurrentVersion;
             return data;
         }
@@ -75,9 +87,28 @@ public sealed class JsonFolderStore(string directory) : IFolderStore
         });
     }
 
-    private string PathFor(string ownerId)
+    private void CopyFromLegacy(string ownerId, string path)
+    {
+        if (legacyDirectory == null) return;
+        string legacy = Path.Combine(legacyDirectory, FileName(ownerId));
+        if (!File.Exists(legacy) || Path.GetFullPath(legacy) == Path.GetFullPath(path)) return;
+        try
+        {
+            Directory.CreateDirectory(directory);
+            File.Copy(legacy, path);
+            ResoniteMod.Msg($"Moved your ContactFolders data to {path} (the old copy in {legacyDirectory} was left as a backup).");
+        }
+        catch (Exception ex)
+        {
+            ResoniteMod.Warn($"Could not copy {legacy} to {path}: {ex.Message}");
+        }
+    }
+
+    private string PathFor(string ownerId) => Path.Combine(directory, FileName(ownerId));
+
+    private static string FileName(string ownerId)
     {
         foreach (char c in Path.GetInvalidFileNameChars()) ownerId = ownerId.Replace(c, '_');
-        return Path.Combine(directory, ownerId + ".json");
+        return ownerId + ".json";
     }
 }

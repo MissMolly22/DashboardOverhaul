@@ -21,6 +21,8 @@ internal static class EngineCheck
         ("actionsUi", typeof(UIBuilder)),
         ("_searchResultItems", typeof(List<ContactItem>)),
         ("globalSearchTimer", typeof(double)),
+        ("_messagesScrollRect", typeof(SyncRef<ScrollRect>)),
+        ("_sendMessageButton", typeof(SyncRef<Button>)),
     ];
 
     private static readonly (string Name, Type[] Parameters)[] DialogMethods =

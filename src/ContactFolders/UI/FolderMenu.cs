@@ -7,40 +7,13 @@ using FrooxEngine.UIX;
 
 namespace ContactFolders;
 
-// The "Pin" and "Folders…" buttons among the selected contact's actions (Invite, Remove, …), and the context menu
-// that "Folders…" opens.
+// The context menu that the "Folders…" button (ContactActions) opens.
 //
-// The context menu is the same radial menu the game uses elsewhere (e.g. the world orb's "Really delete?").
+// It is the same radial menu the game uses elsewhere (e.g. the world orb's "Really delete?").
 // Userspace.OpenContextMenu opens it at the hand/laser that pressed the button and calls us back to fill it.
 internal static class FolderMenu
 {
-    // Called right after the engine rebuilds the action buttons (ContactsDialog.UpdateSelectedContactUI). Its builder,
-    // `actionsUi`, is left nested in the horizontal button row, so a button added here lands at the end of that row.
-    public static void AddButton(ContactsDialog dialog)
-    {
-        var contact = dialog.SelectedContact;
-        string? owner = dialog.Cloud.CurrentUserID;
-        if (contact == null || owner == null || contact.IsSelfContact) return;
-        if (!dialog._contactItems.ContainsKey(contact.ContactUserId)) return;   // search results aren't contacts yet
-
-        string contactId = contact.ContactUserId;
-        var book = FolderBook.For(owner);
-        var pin = dialog.actionsUi.Button((LocaleString)PinLabel(book.IsPinned(contactId)));
-        pin.LocalPressed += (_, _) => Guard.Run("pinning a contact", () =>
-        {
-            bool pinned = !book.IsPinned(contactId);
-            book.SetPinned(contactId, pinned);
-            pin.Label.Content.Value = PinLabel(pinned);
-            dialog.sortList = true;
-        });
-
-        var button = dialog.actionsUi.Button((LocaleString)"Folders…");
-        button.LocalPressed += (_, data) => Guard.Run("opening the Folders menu", () => Open(dialog, owner, contactId, data.source.Slot));
-    }
-
-    private static string PinLabel(bool pinned) => pinned ? "Unpin" : "Pin";
-
-    private static void Open(ContactsDialog dialog, string owner, string contactId, Slot pointer)
+    public static void Open(ContactsDialog dialog, string owner, string contactId, Slot pointer)
     {
         var book = FolderBook.For(owner);
         Userspace.OpenContextMenu(pointer, new ContextMenuOptions { disableFlick = true }, menu =>

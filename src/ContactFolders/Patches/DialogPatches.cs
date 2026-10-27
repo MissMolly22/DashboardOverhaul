@@ -48,6 +48,7 @@ internal static class DialogPatches
         if (Guard.Disabled)
         {
             ListLayout.Teardown(__instance);
+            NotesPanel.Teardown(__instance);
             ContactLoader.Flush(__instance);
             return;
         }
@@ -91,7 +92,7 @@ internal static class DialogPatches
 
     // The engine rebuilds the selected contact's action buttons whenever the selection or that contact changes.
     private static void AfterUpdateSelectedContactUI(ContactsDialog __instance) =>
-        Guard.Run("adding the Folders button", () => FolderMenu.AddButton(__instance));
+        Guard.Run("adding the contact buttons", () => ContactActions.Add(__instance));
 
     // Engine bug fix: ContactItem.Update appends the contact's alternate names to the row's list on every update
     // (every status change), so the list keeps growing for as long as the game runs, and every search scans all the

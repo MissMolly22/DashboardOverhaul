@@ -47,7 +47,7 @@ internal sealed class FolderBook
     {
         if (!Books.TryGetValue(ownerId, out var book))
         {
-            _sharedStore ??= new JsonFolderStore(JsonFolderStore.DefaultDirectory());
+            _sharedStore ??= new JsonFolderStore(JsonFolderStore.DefaultDirectory(), JsonFolderStore.LegacyDirectory());
             Books[ownerId] = book = new FolderBook(ownerId, _sharedStore);
         }
         return book;
@@ -135,6 +135,25 @@ internal sealed class FolderBook
         if (pinned == IsPinned(contactId)) return;
         if (pinned) _data.Pinned.Add(contactId);
         else _data.Pinned.Remove(contactId);
+        Save();
+    }
+
+    // ---- notes ------------------------------------------------------------------------------------------------------
+
+    public string GetNote(string contactId) => _data.Notes.TryGetValue(contactId, out var note) ? note : "";
+
+    public bool HasNote(string contactId) => _data.Notes.ContainsKey(contactId);
+
+    // An empty (or whitespace-only) note removes the entry.
+    public void SetNote(string contactId, string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            if (_data.Notes.Remove(contactId)) Save();
+            return;
+        }
+        if (GetNote(contactId) == text) return;
+        _data.Notes[contactId] = text;
         Save();
     }
 
