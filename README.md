@@ -68,8 +68,9 @@ Resonite saves your dash layout to the cloud. The mod never edits the game's own
 list on top of them each session, and those additions are never saved. Removing the mod brings the normal list back.
 
 The one exception is the search bar position. Moving it is the same as rearranging panels yourself in dash edit
-mode, so the dash remembers it even without the mod. Turn off `search_bar_at_bottom` (and restart) to move it back.
-If you've arranged those panels yourself, the mod leaves them alone.
+mode, so the saved dash may keep it even without the mod. The mod moves it again each session, the first time you
+open the Worlds tab. Turn off `search_bar_at_bottom` (and restart) to move it back above the list. If you've
+arranged those panels yourself, the mod leaves them alone.
 
 ## Your data
 

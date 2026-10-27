@@ -7,29 +7,28 @@ namespace WorldsTabOverhaul;
 
 // Moves the Worlds tab's search bar and page buttons from above the world list to below it (or back, when the
 // search_bar_at_bottom setting is off). Unlike the rest of the mod this is a real layout change: it's the same as
-// rearranging the panels yourself in dash edit mode, so the dash remembers it. Only the engine's default arrangement
+// rearranging the panels yourself in dash edit mode (the saved dash may or may not keep it, so it's re-applied every
+// session, once the Worlds screen has laid out its panels). Only the engine's default arrangement
 // (search row directly on one side of the list) is touched; a layout you've rearranged yourself is left alone.
 internal static class GridLayoutTweaks
 {
-    public static void Apply(GridContainer grid, int attempt = 0)
+    // Returns false while the Worlds screen hasn't laid out its panels yet (that only happens the first time the tab is
+    // opened, which can be minutes after the dash loads), so the caller tries again later; true once it's handled.
+    // It runs once per session: the moved layout isn't reliably kept in the saved dash.
+    public static bool Apply(GridContainer grid)
     {
-        if (!grid.IsReady || !grid.HasLastCalculatedData)
-        {
-            // The dash lays its panels out a little after loading; try again for up to ~10 seconds.
-            if (attempt < 20) grid.RunInUpdates(30, () => Guard.Run("moving the search bar", () => Apply(grid, attempt + 1)));
-            return;
-        }
+        if (!grid.IsReady || !grid.HasLastCalculatedData) return false;
         var facetsRoot = grid.FacetsRoot.Target;
-        if (facetsRoot == null) return;
+        if (facetsRoot == null) return true;
         var list = Find(grid, facetsRoot.GetComponentInChildren<WorldListFacetPreset>()?.Facet);
         var search = Find(grid, facetsRoot.GetComponentInChildren<SearchBarFacetPreset>()?.Facet);
         var paging = Find(grid, facetsRoot.GetComponentInChildren<PagingControlFacetPreset>()?.Facet);
-        if (list == null || search == null || paging == null) return;
+        if (list == null || search == null || paging == null) return false;   // panels not placed yet
 
         var L = list.Value.Rect;
         var S = search.Value.Rect;
         var P = paging.Value.Rect;
-        if (S.y != P.y || S.height != P.height) return;   // not one search row
+        if (S.y != P.y || S.height != P.height) return true;   // not one search row
 
         // IntRect Y grows upwards (it's computed from the canvas offsets).
         bool wantBottom = WorldsTabOverhaul.Get(WorldsTabOverhaul.SearchBarAtBottom);
@@ -46,11 +45,12 @@ internal static class GridLayoutTweaks
             listY = S.y;
             rowY = S.y + L.height;
         }
-        else return;
+        else return true;
 
         Move(grid, list.Value, new IntRect(L.x, listY, L.width, L.height));
         Move(grid, search.Value, new IntRect(S.x, rowY, S.width, S.height));
         Move(grid, paging.Value, new IntRect(P.x, rowY, P.width, P.height));
+        return true;
     }
 
     private readonly record struct Placed(NestedCanvas Canvas, Facet Facet, IntRect Rect);

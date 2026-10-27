@@ -178,7 +178,15 @@ internal static class Sidebar
         Tick(state);
 
         CoverCustomButton(preset, state);
-        if (state.Grid != null) GridLayoutTweaks.Apply(state.Grid);
+        // The Worlds screen lays out its panels only when the tab is first opened, so keep trying on each tick.
+        if (state.Grid != null)
+        {
+            bool layoutDone = false;
+            state.Refreshers.Add(() =>
+            {
+                if (!layoutDone && !state.Grid.IsRemoved) layoutDone = GridLayoutTweaks.Apply(state.Grid);
+            });
+        }
     }
 
     // A copy of an engine button: same icon and label (unless renamed), and the engine button's own preset entries.
