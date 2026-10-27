@@ -50,6 +50,22 @@ internal static class Rows
         return button;
     }
 
+    // A fixed-width button showing an icon. Returns the button and the icon image (to recolour it later).
+    public static (Button Button, Image Icon) IconButton(UIBuilder ui, Uri icon, float width, Action onPress)
+    {
+        Fixed(ui, width);
+        var button = ui.Button(icon, RadiantUI_Constants.BUTTON_COLOR, colorX.White);
+        button.LocalPressed += (_, _) => Guard.Run("a toolbar button", onPress);
+        return (button, button.Slot[0].GetComponent<Image>());
+    }
+
+    // A blank, flexible gap that pushes the following elements to the right (or fills the rest of the row).
+    public static void Spacer(UIBuilder ui)
+    {
+        Flexible(ui);
+        ui.Empty("Spacer");
+    }
+
     // A colour swatch: a blank button in `color` that shares the row's width with its neighbours.
     public static Button Swatch(UIBuilder ui, colorX color, Action onPress)
     {

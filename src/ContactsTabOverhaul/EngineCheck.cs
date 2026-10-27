@@ -70,6 +70,8 @@ internal static class EngineCheck
         // Status data the Inactive folder relies on (SkyFrost.Base, the cloud client library).
         if (AccessTools.Property(typeof(SkyFrost.Base.ContactData), "CurrentStatus") == null) missing.Add("ContactData.CurrentStatus");
         if (AccessTools.Property(typeof(SkyFrost.Base.UserStatus), "OnlineStatus") == null) missing.Add("UserStatus.OnlineStatus");
+        // The toolbar's unread count.
+        if (AccessTools.Property(typeof(SkyFrost.Base.MessageManager), "TotalUnreadCount") == null) missing.Add("MessageManager.TotalUnreadCount");
         if (AccessTools.DeclaredMethod(typeof(Userspace), "OpenContextMenu", [typeof(Slot), typeof(ContextMenuOptions), typeof(Func<ContextMenu, System.Threading.Tasks.Task>)]) == null)
             missing.Add("Userspace.OpenContextMenu");
         if (AccessTools.TypeByName("FrooxEngine.UIX.UIBuilder") != typeof(UIBuilder)) missing.Add("UIBuilder");

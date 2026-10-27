@@ -24,7 +24,7 @@ namespace ContactsTabOverhaul;
 //
 // Our rows are only ever created or destroyed inside Sort, which runs from OnCommonUpdate. Button handlers just change
 // the model and set `sortList`, so a button is never destroyed while its own press is being handled.
-internal static class ListLayout
+internal static partial class ListLayout
 {
     private const string NewFolderName = "New folder";
 
@@ -63,6 +63,7 @@ internal static class ListLayout
         public readonly Dictionary<Slot, ContactItem?> ItemOf = [];
         // Each contact's searchable names, with how many alternate names they were built from.
         public readonly Dictionary<ContactItem, (int Count, string[] Names)> SearchNames = [];
+        public readonly ToolbarState Bar = new();
         public bool TornDown;
     }
 
@@ -220,34 +221,41 @@ internal static class ListLayout
         return true;
     }
 
-    // Shows or hides rows for the current search text and collapse state. Returns how many rows changed.
+    // Shows or hides rows for the current search text, collapse state and unread view. Returns how many rows changed.
     private static int ApplyVisibility(ContactsDialog dialog, State state)
     {
         string term = SearchTerm(dialog);
         bool searching = term.Length > 0;
+        bool anyUnread = false;
+        foreach (var item in state.Placement.Keys)
+            if (!item.IsRemoved && item.HasMessages) { anyUnread = true; break; }
+        UpdateToolbar(dialog, state, anyUnread);
+        bool unreadOnly = state.Bar.UnreadOnly;
+
         int changed = 0;
         var shownInFolder = new Dictionary<FolderRow, int>();
         foreach (var (item, folder) in state.Placement)
         {
             if (item.IsRemoved) continue;
-            // While searching, every match shows, even inside a collapsed folder. Otherwise a collapsed folder hides
+            // The unread view shows only contacts with unread messages (a contact drops out once read). Otherwise,
+            // while searching, every match shows, even inside a collapsed folder. Otherwise a collapsed folder hides
             // only its offline members, and never anyone with unread messages: they stay in view until read, and the
             // engine's unread-count change then triggers a re-sort.
-            bool visible = searching
-                ? Matches(state, item, term)
+            bool visible = unreadOnly ? item.HasMessages && (!searching || Matches(state, item, term))
+                : searching ? Matches(state, item, term)
                 : !(folder is { Collapsed: true } && !IsOnline(item) && !item.HasMessages);
             if (SetActive(item.Slot, visible)) changed++;
             if (visible && folder != null) shownInFolder[folder] = shownInFolder.GetValueOrDefault(folder) + 1;
         }
+        bool plainList = !searching && !unreadOnly;
         foreach (var row in state.Folders.Values)
         {
-            bool header = searching ? shownInFolder.ContainsKey(row) : !row.BuiltIn || row.MemberCount > 0;
+            bool header = unreadOnly ? false : searching ? shownInFolder.ContainsKey(row) : !row.BuiltIn || row.MemberCount > 0;
             SetActive(row.Header, header);
-            if (row.Editor != null) SetActive(row.Editor, !searching);
-            if (row.Colors != null) SetActive(row.Colors, !searching);
+            if (row.Editor != null) SetActive(row.Editor, plainList);
+            if (row.Colors != null) SetActive(row.Colors, plainList);
         }
-        if (state.Toolbar != null) SetActive(state.Toolbar, !searching);
-        if (state.Divider != null) SetActive(state.Divider, !searching && state.DividerWanted);
+        if (state.Divider != null) SetActive(state.Divider, plainList && state.DividerWanted);
         return changed;
     }
 
@@ -258,6 +266,7 @@ internal static class ListLayout
         state.TornDown = true;
         try
         {
+            RestoreSearch(dialog, state);
             DestroyRows(state);
             // Undo our hiding, using the engine's own search rule.
             string term = SearchTerm(dialog);
@@ -276,6 +285,8 @@ internal static class ListLayout
     {
         if (book == null)
         {
+            // Logged out: no toolbar, so the search box must be reachable again.
+            RestoreSearch(dialog, state);
             DestroyRows(state);
             return;
         }
@@ -335,18 +346,6 @@ internal static class ListLayout
             if (row.Editor != null) state.OurRows.Add(row.Editor);
             if (row.Colors != null) state.OurRows.Add(row.Colors);
         }
-    }
-
-    private static Slot BuildToolbar(ContactsDialog dialog, State state, FolderBook book, Slot listRoot)
-    {
-        var ui = Rows.Begin(listRoot, "ContactsTabOverhaul Toolbar", RadiantUI_Constants.BG_COLOR, out var row);
-        Rows.WideButton(ui, "+ New folder", RadiantUI_Constants.BUTTON_COLOR, () =>
-        {
-            var folder = book.Create(NewFolderName);
-            state.EditingFolderId = folder.Id;   // open its editor so it can be renamed straight away
-            dialog.sortList = true;
-        });
-        return row;
     }
 
     private static FolderRow BuildFolderRow(ContactsDialog dialog, State state, FolderBook book, Slot listRoot, string folderId, bool builtIn)
