@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using ContactFolders.Model;
+using ContactsTabOverhaul.Model;
 using Elements.Core;
 using FrooxEngine;
 using FrooxEngine.UIX;
 using ResoniteModLoader;
 using SkyFrost.Base;
 
-namespace ContactFolders;
+namespace ContactsTabOverhaul;
 
 // Owns our rows inside the Contacts list and decides the order and visibility of every row.
 //
@@ -71,7 +71,7 @@ internal static class ListLayout
 
     public static void Sort(ContactsDialog dialog)
     {
-        if (ContactFolders.Config?.GetValue(ContactFolders.SimulateFailure) == true)
+        if (ContactsTabOverhaul.Config?.GetValue(ContactsTabOverhaul.SimulateFailure) == true)
             throw new InvalidOperationException("Simulated failure (the simulate_failure debug setting is on).");
 
         var timer = Stopwatch.StartNew();
@@ -88,7 +88,7 @@ internal static class ListLayout
         SyncRows(dialog, state, book, listRoot);
 
         var now = DateTime.UtcNow;
-        int inactiveDays = ContactFolders.Config?.GetValue(ContactFolders.InactiveDays) ?? 30;
+        int inactiveDays = ContactsTabOverhaul.Config?.GetValue(ContactsTabOverhaul.InactiveDays) ?? 30;
         var inactiveAfter = TimeSpan.FromDays(inactiveDays);
 
         // Sort every child into its section.
@@ -189,7 +189,7 @@ internal static class ListLayout
         foreach (var slot in others) Place(slot);
 
         int shown = ApplyVisibility(dialog, state);
-        if (ContactFolders.Config?.GetValue(ContactFolders.LogTimings) == true)
+        if (ContactsTabOverhaul.Config?.GetValue(ContactsTabOverhaul.LogTimings) == true)
             ResoniteMod.Msg($"Sorted {state.Placement.Count} contacts in {timer.Elapsed.TotalMilliseconds:F2} ms " +
                             $"({moved} rows moved, {shown} shown/hidden)");
     }
@@ -201,7 +201,7 @@ internal static class ListLayout
         if (!States.TryGetValue(dialog, out var state) || state.TornDown) return false;
         var timer = Stopwatch.StartNew();
         int changed = ApplyVisibility(dialog, state);
-        if (ContactFolders.Config?.GetValue(ContactFolders.LogTimings) == true)
+        if (ContactsTabOverhaul.Config?.GetValue(ContactsTabOverhaul.LogTimings) == true)
             ResoniteMod.Msg($"Filtered \"{SearchTerm(dialog)}\" over {state.Placement.Count} contacts in " +
                             $"{timer.Elapsed.TotalMilliseconds:F2} ms ({changed} shown/hidden)");
         return true;
@@ -309,7 +309,7 @@ internal static class ListLayout
 
     private static Slot BuildToolbar(ContactsDialog dialog, State state, FolderBook book, Slot listRoot)
     {
-        var ui = Rows.Begin(listRoot, "ContactFolders Toolbar", RadiantUI_Constants.BG_COLOR, out var row);
+        var ui = Rows.Begin(listRoot, "ContactsTabOverhaul Toolbar", RadiantUI_Constants.BG_COLOR, out var row);
         Rows.WideButton(ui, "+ New folder", RadiantUI_Constants.BUTTON_COLOR, () =>
         {
             var folder = book.Create(NewFolderName);
@@ -327,7 +327,7 @@ internal static class ListLayout
             FolderBook.HeadlessId => RadiantUI_Constants.Sub.CYAN,
             _ => RadiantUI_Constants.Sub.PURPLE,
         };
-        var ui = Rows.Begin(listRoot, "ContactFolders Folder", color, out var header);
+        var ui = Rows.Begin(listRoot, "ContactsTabOverhaul Folder", color, out var header);
         var toggle = Rows.WideButton(ui, "", color, () =>
         {
             book.SetCollapsed(folderId, !book.IsCollapsed(folderId));
@@ -347,7 +347,7 @@ internal static class ListLayout
     // The row under a folder header while it's being edited: rename, move up/down, delete (press twice).
     private static void BuildEditor(ContactsDialog dialog, State state, FolderBook book, Slot listRoot, FolderRow row, string name)
     {
-        var ui = Rows.Begin(listRoot, "ContactFolders Folder Editor", RadiantUI_Constants.BG_COLOR, out var editor);
+        var ui = Rows.Begin(listRoot, "ContactsTabOverhaul Folder Editor", RadiantUI_Constants.BG_COLOR, out var editor);
         Rows.NameField(ui, name, text =>
         {
             book.Rename(row.FolderId, text);
@@ -373,7 +373,7 @@ internal static class ListLayout
 
     private static Slot BuildDivider(Slot listRoot)
     {
-        var ui = Rows.Begin(listRoot, "ContactFolders Divider", RadiantUI_Constants.BG_COLOR, out var row);
+        var ui = Rows.Begin(listRoot, "ContactsTabOverhaul Divider", RadiantUI_Constants.BG_COLOR, out var row);
         Rows.Label(ui, "Contacts").Color.Value = RadiantUI_Constants.Neutrals.MIDLIGHT;
         return row;
     }

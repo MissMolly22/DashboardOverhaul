@@ -3,7 +3,7 @@ using Elements.Core;
 using FrooxEngine;
 using FrooxEngine.UIX;
 
-namespace ContactFolders;
+namespace ContactsTabOverhaul;
 
 // Small UIX building blocks for our rows. Every row is a child of the Contacts list root (which has a VerticalLayout),
 // so it is laid out like a contact row; inside, a HorizontalLayout lines up a wide main element and narrow buttons.

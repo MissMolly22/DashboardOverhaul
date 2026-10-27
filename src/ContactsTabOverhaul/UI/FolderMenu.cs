@@ -1,11 +1,11 @@
 using System;
 using System.Threading.Tasks;
-using ContactFolders.Model;
+using ContactsTabOverhaul.Model;
 using Elements.Core;
 using FrooxEngine;
 using FrooxEngine.UIX;
 
-namespace ContactFolders;
+namespace ContactsTabOverhaul;
 
 // The context menu that the "Folders…" button (ContactActions) opens.
 //

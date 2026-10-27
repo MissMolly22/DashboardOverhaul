@@ -2,7 +2,7 @@ using FrooxEngine;
 using HarmonyLib;
 using SkyFrost.Base;
 
-namespace ContactFolders.Patches;
+namespace ContactsTabOverhaul.Patches;
 
 // The Harmony hooks into ContactsDialog and ContactItem. Each one is a thin wrapper: the real work lives in
 // ListLayout, ContactLoader and FolderMenu, and every call goes through Guard so an exception switches the mod off
@@ -11,7 +11,7 @@ internal static class DialogPatches
 {
     public static void Apply(Harmony harmony)
     {
-        // Patched by name, one at a time, so a missing method fails here (and ContactFolders.OnEngineInit unpatches
+        // Patched by name, one at a time, so a missing method fails here (and ContactsTabOverhaul.OnEngineInit unpatches
         // everything) rather than leaving half the hooks in place.
         Patch(harmony, typeof(ContactsDialog), "OnAttach", prefix: nameof(BeforeAttach), postfix: nameof(AfterAttach));
         Patch(harmony, typeof(ContactsDialog), "OnCommonUpdate", prefix: nameof(BeforeCommonUpdate));
@@ -49,6 +49,7 @@ internal static class DialogPatches
         {
             ListLayout.Teardown(__instance);
             NotesPanel.Teardown(__instance);
+            GearPanel.Teardown(__instance);
             ContactLoader.Flush(__instance);
             return;
         }

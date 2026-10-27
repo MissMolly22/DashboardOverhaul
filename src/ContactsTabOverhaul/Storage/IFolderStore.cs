@@ -1,4 +1,4 @@
-namespace ContactFolders.Storage;
+namespace ContactsTabOverhaul.Storage;
 
 // Where folder data lives. The rest of the mod only talks to this interface, so a cloud-synced store can be added
 // later without touching the model or the UI.

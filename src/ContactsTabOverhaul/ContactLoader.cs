@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using ContactFolders.Model;
+using ContactsTabOverhaul.Model;
 using FrooxEngine;
 using ResoniteModLoader;
 using SkyFrost.Base;
 
-namespace ContactFolders;
+namespace ContactsTabOverhaul;
 
 // Spreads the first build of the contact list over several frames, so opening Contacts for the first time doesn't
 // freeze the game. (Idea from SmoothContacts by markn2000, MIT; this version defers with a prefix instead of
@@ -32,7 +32,7 @@ internal static class ContactLoader
 
     public static void BeginAttach(ContactsDialog dialog)
     {
-        if (ContactFolders.Config?.GetValue(ContactFolders.BatchLoading) != false) Loads.AddOrUpdate(dialog, new Loading());
+        if (ContactsTabOverhaul.Config?.GetValue(ContactsTabOverhaul.BatchLoading) != false) Loads.AddOrUpdate(dialog, new Loading());
     }
 
     public static void EndAttach(ContactsDialog dialog)
@@ -63,7 +63,7 @@ internal static class ContactLoader
     {
         if (!Loads.TryGetValue(dialog, out var loading) || loading.Attaching) return;
         loading.Order ??= Prioritize(dialog, loading.Queued);
-        double budget = ContactFolders.Config?.GetValue(ContactFolders.LoadBudgetMs) ?? 3.0;
+        double budget = ContactsTabOverhaul.Config?.GetValue(ContactsTabOverhaul.LoadBudgetMs) ?? 3.0;
         var frame = Stopwatch.StartNew();
         int created = 0;
         loading.Frames++;

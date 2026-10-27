@@ -1,7 +1,7 @@
 using System;
 using ResoniteModLoader;
 
-namespace ContactFolders;
+namespace ContactsTabOverhaul;
 
 // The runtime safety net. Every patch body runs through Guard.Run; the first exception switches the mod off for the
 // rest of the session, and the patches then let the original engine code run untouched (see DialogPatches).
@@ -28,7 +28,7 @@ internal static class Guard
     {
         if (Disabled) return;
         Disabled = true;
-        ResoniteMod.Error($"ContactFolders hit an error in {what} and has switched itself off until restart. " +
+        ResoniteMod.Error($"ContactsTabOverhaul hit an error in {what} and has switched itself off until restart. " +
                           "The normal Contacts screen is back. Details: " + ex);
     }
 }

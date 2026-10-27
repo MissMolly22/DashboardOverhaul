@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ContactFolders.Storage;
+namespace ContactsTabOverhaul.Storage;
 
 // Everything the mod remembers for one Resonite account. Contacts are always keyed by user ID ("U-..."), never by
 // username, since usernames can change. Plain data only, so any store (local file now, cloud later) can carry it.

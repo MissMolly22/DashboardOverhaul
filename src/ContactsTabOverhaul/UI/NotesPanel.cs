@@ -1,19 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using ContactFolders.Model;
+using ContactsTabOverhaul.Model;
 using Elements.Core;
 using FrooxEngine;
 using FrooxEngine.UIX;
 
-namespace ContactFolders;
+namespace ContactsTabOverhaul;
 
-// The notes panel: a text box for your own notes about the selected contact, laid over the messages column.
-// The notes icon (ContactActions) opens and closes it; picking another contact while it's open shows their note.
-//
-// How it's placed: the messages column is a plain RectTransform holding the message list and the send box. A new
-// child stretched to fill it (anchors 0..1) covers it, and since UIX draws children in order, giving it the largest
-// OrderOffset draws it on top. Hiding it (ActiveSelf = false) shows the messages again, untouched.
+// The notes panel: a text box for your own notes about the selected contact, laid over the messages column
+// (see Overlay). The notes icon (ContactActions) opens and closes it; picking another contact while it's open shows
+// their note.
 internal static class NotesPanel
 {
     private sealed class State
@@ -98,24 +95,9 @@ internal static class NotesPanel
 
     private static Slot Build(ContactsDialog dialog, State state)
     {
-        var column = CommonAncestor(dialog._messagesScrollRect.Target.Slot, dialog._sendMessageButton.Target.Slot)
-                     ?? throw new InvalidOperationException("Could not find the messages column.");
-        var root = column.AddSlot("ContactFolders Notes");
-        var rect = root.AttachComponent<RectTransform>();
-        rect.AnchorMin.Value = float2.Zero;
-        rect.AnchorMax.Value = float2.One;
-        root.OrderOffset = long.MaxValue / 2;   // last child = drawn on top of the messages
-
-        var ui = new UIBuilder(root);
-        RadiantUI_Constants.SetupDefaultStyle(ui);
-        // The same rounded dark panel the dialog uses for its own columns.
-        var background = ui.Panel(RadiantUI_Constants.BG_COLOR);
-        background.RectTransform.OffsetMin.Value = float2.One * 2f;
-        background.RectTransform.OffsetMax.Value = float2.One * -2f;
-        background.Sprite.Target = ui.Style.ButtonSprite;
-        background.NineSliceSizing.Value = ui.Style.NineSliceSizing;
-
-        ui.VerticalLayout(6f, 8f);
+        // Covers the whole messages column, drawn above the messages.
+        var ui = Overlay.Create(Overlay.MessagesColumn(dialog), "ContactsTabOverhaul Notes", float2.Zero, float2.One,
+            long.MaxValue / 4, out var root);
         ui.Style.MinHeight = 32f;
         ui.Style.FlexibleHeight = -1f;
         state.Title = ui.Text((LocaleString)"Notes", bestFit: true, Alignment.MiddleLeft);
@@ -137,15 +119,5 @@ internal static class NotesPanel
         editor.LocalEditingFinished += e => Guard.Run("saving a note", () => Save(dialog, state, e.TargetString ?? ""));
         state.Field = field;
         return root;
-    }
-
-    // The closest slot that contains both a and b.
-    private static Slot? CommonAncestor(Slot a, Slot b)
-    {
-        var above = new HashSet<Slot>();
-        for (var s = a; s != null; s = s.Parent) above.Add(s);
-        for (var s = b; s != null; s = s.Parent)
-            if (above.Contains(s)) return s;
-        return null;
     }
 }

@@ -1,17 +1,17 @@
 using System;
-using ContactFolders.Patches;
+using ContactsTabOverhaul.Patches;
 using HarmonyLib;
 using ResoniteModLoader;
 
-namespace ContactFolders;
+namespace ContactsTabOverhaul;
 
 // Reorganizes the dash's Contacts screen into folders. Every patch is small and guarded: if the engine has changed
 // shape (EngineCheck) or anything throws at runtime (Guard), the mod steps aside and the normal Contacts screen runs.
-public class ContactFolders : ResoniteMod
+public class ContactsTabOverhaul : ResoniteMod
 {
-    internal const string HarmonyId = "molly.ContactFolders";
+    internal const string HarmonyId = "molly.ContactsTabOverhaul";
 
-    public override string Name => "ContactFolders";
+    public override string Name => "ContactsTabOverhaul";
     public override string Author => "Miss-Molly";
     public override string Version => "1.0.0";
     public override string Link => "https://github.com/MissMolly22/ContactFolders";
@@ -46,7 +46,7 @@ public class ContactFolders : ResoniteMod
         var missing = EngineCheck.FindMissingMembers();
         if (missing.Count > 0)
         {
-            Warn("The engine's Contacts screen has changed, so ContactFolders is staying off. Missing: " + string.Join(", ", missing));
+            Warn("The engine's Contacts screen has changed, so ContactsTabOverhaul is staying off. Missing: " + string.Join(", ", missing));
             return;
         }
 
@@ -59,7 +59,7 @@ public class ContactFolders : ResoniteMod
         catch (Exception ex)
         {
             harmony.UnpatchAll(HarmonyId);
-            Error("Failed to patch the Contacts screen; all ContactFolders patches were removed: " + ex);
+            Error("Failed to patch the Contacts screen; all ContactsTabOverhaul patches were removed: " + ex);
         }
     }
 }

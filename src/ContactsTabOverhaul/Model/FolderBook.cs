@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ContactFolders.Storage;
+using ContactsTabOverhaul.Storage;
 using SkyFrost.Base;
 
-namespace ContactFolders.Model;
+namespace ContactsTabOverhaul.Model;
 
 // The folder rules for one account, independent of any UI. User changes are saved straight away through the store;
 // last-seen times are batched (see MarkSeenOnline / Flush).
@@ -47,7 +47,7 @@ internal sealed class FolderBook
     {
         if (!Books.TryGetValue(ownerId, out var book))
         {
-            _sharedStore ??= new JsonFolderStore(JsonFolderStore.DefaultDirectory(), JsonFolderStore.LegacyDirectory());
+            _sharedStore ??= new JsonFolderStore(JsonFolderStore.DefaultDirectory(), JsonFolderStore.LegacyDirectories());
             Books[ownerId] = book = new FolderBook(ownerId, _sharedStore);
         }
         return book;

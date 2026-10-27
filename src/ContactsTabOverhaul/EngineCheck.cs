@@ -4,7 +4,7 @@ using FrooxEngine;
 using FrooxEngine.UIX;
 using HarmonyLib;
 
-namespace ContactFolders;
+namespace ContactsTabOverhaul;
 
 // Checks, before anything is patched, that every engine member the mod touches still exists with the type we expect.
 // We compile against publicized assemblies, so code like `dialog._listRoot` reads a private field directly. If a
@@ -23,6 +23,7 @@ internal static class EngineCheck
         ("globalSearchTimer", typeof(double)),
         ("_messagesScrollRect", typeof(SyncRef<ScrollRect>)),
         ("_sendMessageButton", typeof(SyncRef<Button>)),
+        ("_userActionsRoot", typeof(SyncRef<Slot>)),
     ];
 
     private static readonly (string Name, Type[] Parameters)[] DialogMethods =
@@ -34,6 +35,16 @@ internal static class EngineCheck
         ("UpdateSelectedContactUI", []),
         ("UpdateContactItem", [typeof(SkyFrost.Base.ContactData)]),
         ("OpenContactPage", [typeof(string)]),
+        // The buttons the action row is reworked around, recognised by these handlers (see GearPanel).
+        ("OnAddContact", [typeof(IButton), typeof(ButtonEventData)]),
+        ("OnRemoveContact", [typeof(IButton), typeof(ButtonEventData)]),
+        ("OnIgnoreRequest", [typeof(IButton), typeof(ButtonEventData)]),
+        ("OnBanFromAll", [typeof(IButton), typeof(ButtonEventData)]),
+        ("OnBanFromCurrent", [typeof(IButton), typeof(ButtonEventData)]),
+        ("OnUnblock", [typeof(IButton), typeof(ButtonEventData)]),
+        ("OnAvatarBlock", [typeof(IButton), typeof(ButtonEventData)]),
+        ("OnMutualBlock", [typeof(IButton), typeof(ButtonEventData)]),
+        ("OnRequestInvite", [typeof(IButton), typeof(ButtonEventData)]),
     ];
 
     public static List<string> FindMissingMembers()
