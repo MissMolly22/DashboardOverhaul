@@ -6,11 +6,13 @@ using FrooxEngine.UIX;
 
 namespace ContactsTabOverhaul;
 
-// The toolbar at the top of the contact list: [unread messages] [search] [new folder], left-aligned.
+// The toolbar at the top of the contact list: [unread messages] [search] [collapse all] [new folder], left-aligned.
 //
 //   unread       shows only contacts with unread messages; a red badge counts all your unread messages. Each contact
 //                drops out of the view once their messages are read, and the view ends by itself when none are left.
 //   search       shows or hides the dialog's search box (hidden by default; hiding it clears the search).
+//   collapse all eye: collapsed folders still show online people (normal). Eye crossed: every folder shows only its
+//                header; clicking a header opens just that folder until the mode is switched (see ListLayout).
 //   new folder   creates a folder and opens its editor so it can be renamed.
 internal static partial class ListLayout
 {
@@ -19,6 +21,10 @@ internal static partial class ListLayout
     private static readonly Uri FolderIcon = new("resdb:///c8628c05dc2c5a047d90455da53ada83d3d4a2279662efbe156e2147f893f5b0.png");
     private static readonly Uri EnvelopeIcon = new("resdb:///74dc8ddebed704c7078b734d6e021e5d6de292ca333ddca174b73b460b29ccaa.png");
     private static readonly Uri MagnifierIcon = new("resdb:///8037df4e0c1351d7d5de3763dd831958648d0851f9eca3f45869a81f22a642a6.png");
+    private static readonly Uri EyeCrossedIcon = new("resdb:///128a561022077fae72fec3d77075bcfbd15a8e5d4ed28757542886887aaf0bf1.png");
+
+    // Eye: collapsed folders still show their online people. Eye crossed: "collapse all" (headers only).
+    private static Uri CollapseIconFor(bool collapseAll) => collapseAll ? EyeCrossedIcon : OfficialAssets.Common.Icons.Eye;
 
     private sealed class ToolbarState
     {
@@ -27,6 +33,8 @@ internal static partial class ListLayout
         public Slot? UnreadBadge;
         public Text? UnreadCount;
         public Image? SearchIcon;
+        public Image? CollapseIcon;
+        public bool? CollapseIconShowsAll;   // which of the two icons is showing
         // The search box's strip at the top of the list column, and the list area below it.
         public Slot? SearchHeader;
         public RectTransform? ListArea;
@@ -62,6 +70,14 @@ internal static partial class ListLayout
             dialog.sortList = true;
         });
         bar.SearchIcon = searchIcon;
+
+        var (_, collapseIcon) = Rows.IconButton(ui, CollapseIconFor(book.CollapseAll), ToolbarIconWidth, () =>
+        {
+            book.CollapseAll = !book.CollapseAll;
+            state.Peeked.Clear();   // folders opened during "collapse all" fold up again
+            dialog.sortList = true;
+        });
+        bar.CollapseIcon = collapseIcon;
 
         var (newFolder, _) = Rows.IconButton(ui, FolderIcon, ToolbarIconWidth, () =>
         {
@@ -100,6 +116,17 @@ internal static partial class ListLayout
         }
         SetTint(bar.UnreadIcon, bar.UnreadOnly ? RadiantUI_Constants.Hero.CYAN : colorX.White);
         SetTint(bar.SearchIcon, bar.SearchShown ? RadiantUI_Constants.Hero.CYAN : colorX.White);
+
+        // Swap the collapse icon's picture when the mode changes (the icon's texture sits on the icon's own slot).
+        if (state.OwnerId is { } owner && bar.CollapseIcon is { IsRemoved: false } icon)
+        {
+            bool all = FolderBook.For(owner).CollapseAll;
+            if (bar.CollapseIconShowsAll != all && icon.Slot.GetComponent<StaticTexture2D>() is { } texture)
+            {
+                texture.URL.Value = CollapseIconFor(all);
+                bar.CollapseIconShowsAll = all;
+            }
+        }
     }
 
     // The search box sits in a fixed-height strip above the list (UIBuilder.HorizontalHeader): the strip is anchored

@@ -126,6 +126,18 @@ internal sealed class FolderBook
         Save();
     }
 
+    // "Collapse all": every folder shows only its header. Each folder's own collapsed state is kept for when it's off.
+    public bool CollapseAll
+    {
+        get => _data.CollapseAll;
+        set
+        {
+            if (_data.CollapseAll == value) return;
+            _data.CollapseAll = value;
+            Save();
+        }
+    }
+
     public static bool IsBuiltIn(string folderId) => folderId is PinnedId or HeadlessId or OfflineId or InactiveId;
 
     // The folder's chosen header colour ("#rrggbb"), or null for its default. Works for built-in folders too.

@@ -37,6 +37,7 @@ internal static partial class ListLayout
         // Built-in folders (Pinned, Headlesses, Inactive) can only be recoloured, and hide their header when empty.
         public readonly bool BuiltIn = builtIn;
         public bool Collapsed;
+        public bool FullyCollapsed;   // "collapse all" is on and this folder wasn't opened: shows its header only
         public int MemberCount;
         public colorX? Color;   // the colour last applied to the header
         // While editing: the rename/move/delete row (your folders only) and the colour row (all folders).
@@ -64,6 +65,8 @@ internal static partial class ListLayout
         // Each contact's searchable names, with how many alternate names they were built from.
         public readonly Dictionary<ContactItem, (int Count, string[] Names)> SearchNames = [];
         public readonly ToolbarState Bar = new();
+        // Folders opened by clicking their header while "collapse all" is on (cleared when the mode changes).
+        public readonly HashSet<string> Peeked = [];
         public bool TornDown;
     }
 
@@ -172,6 +175,12 @@ internal static partial class ListLayout
             var list = members[folderId];
             list.Sort(CompareInFolder);
             row.Collapsed = book!.IsCollapsed(folderId);
+            // In "collapse all" mode a folder is folded to its header unless it was opened by clicking it, and an
+            // opened one shows everyone (it's open, not just "collapsed but showing online people").
+            bool collapseAll = book.CollapseAll;
+            bool peeked = state.Peeked.Contains(folderId);
+            row.FullyCollapsed = collapseAll && !peeked;
+            if (collapseAll) row.Collapsed = !peeked;
             row.MemberCount = list.Count;
             SetText(row.Toggle.Label, folderId is FolderBook.InactiveId or FolderBook.OfflineId   // all offline anyway
                 ? $"{Arrow(row.Collapsed)}  {name}   ({list.Count})"
@@ -239,11 +248,11 @@ internal static partial class ListLayout
             if (item.IsRemoved) continue;
             // The unread view shows only contacts with unread messages (a contact drops out once read). Otherwise,
             // while searching, every match shows, even inside a collapsed folder. Otherwise a collapsed folder hides
-            // only its offline members, and never anyone with unread messages: they stay in view until read, and the
-            // engine's unread-count change then triggers a re-sort.
+            // its offline members (all its members in "collapse all" mode), and never anyone with unread messages:
+            // they stay in view until read, and the engine's unread-count change then triggers a re-sort.
             bool visible = unreadOnly ? item.HasMessages && (!searching || Matches(state, item, term))
                 : searching ? Matches(state, item, term)
-                : !(folder is { Collapsed: true } && !IsOnline(item) && !item.HasMessages);
+                : item.HasMessages || folder == null || !folder.Collapsed || (!folder.FullyCollapsed && IsOnline(item));
             if (SetActive(item.Slot, visible)) changed++;
             if (visible && folder != null) shownInFolder[folder] = shownInFolder.GetValueOrDefault(folder) + 1;
         }
@@ -354,7 +363,13 @@ internal static partial class ListLayout
         var ui = Rows.Begin(listRoot, "ContactsTabOverhaul Folder", color, out var header);
         var toggle = Rows.WideButton(ui, "", color, () =>
         {
-            book.SetCollapsed(folderId, !book.IsCollapsed(folderId));
+            // In "collapse all" mode, clicking opens or closes just this folder for now; otherwise it's the folder's
+            // own remembered collapsed state.
+            if (book.CollapseAll)
+            {
+                if (!state.Peeked.Remove(folderId)) state.Peeked.Add(folderId);
+            }
+            else book.SetCollapsed(folderId, !book.IsCollapsed(folderId));
             dialog.sortList = true;
         });
         Rows.SmallButton(ui, "Edit", 56f, () =>
