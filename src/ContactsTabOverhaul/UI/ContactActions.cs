@@ -48,12 +48,15 @@ internal static class ContactActions
         if (dialog._contactItems.ContainsKey(contactId))   // search results aren't contacts yet: no pin/notes/folders
         {
             var book = FolderBook.For(owner);
-            Image? pinIcon = null;
-            (_, pinIcon) = IconButton(ui, OfficialAssets.Common.Icons.Pin, PinTint(book.IsPinned(contactId)), () =>
+            // A push-pin drawn from shapes (the game's own "Pin" icons are map pins).
+            var pin = SquareButton(ui);
+            var pinIcon = Shapes.IconBox(pin.Slot, "Pin Icon");
+            Shapes.PushPin(pinIcon, ui.CircleSprite, PinTint(book.IsPinned(contactId)));
+            pin.LocalPressed += (_, _) => Guard.Run("pinning a contact", () =>
             {
                 bool pinned = !book.IsPinned(contactId);
                 book.SetPinned(contactId, pinned);
-                pinIcon!.Tint.Value = PinTint(pinned);
+                Shapes.Recolor(pinIcon, PinTint(pinned));
                 dialog.sortList = true;
             });
 
