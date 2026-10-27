@@ -90,6 +90,8 @@ internal static class EngineCheck
                 missing.Add("AvatarNameplateVisibilityDriver." + field);
         if (AccessTools.DeclaredMethod(typeof(AvatarNameplateVisibilityDriver), "UpdateVisibility") == null)
             missing.Add("AvatarNameplateVisibilityDriver.UpdateVisibility");
+        if (AccessTools.PropertyGetter(typeof(FrooxEngine.CommonAvatar.AvatarLiveIndicator), "ShouldBeVisible") == null)
+            missing.Add("AvatarLiveIndicator.ShouldBeVisible");
         // The toolbar's unread count.
         if (AccessTools.Property(typeof(SkyFrost.Base.MessageManager), "TotalUnreadCount") == null) missing.Add("MessageManager.TotalUnreadCount");
         if (AccessTools.DeclaredMethod(typeof(Userspace), "OpenContextMenu", [typeof(Slot), typeof(ContextMenuOptions), typeof(Func<ContextMenu, System.Threading.Tasks.Task>)]) == null)

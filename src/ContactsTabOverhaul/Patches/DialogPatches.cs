@@ -29,6 +29,18 @@ internal static class DialogPatches
             postfix: new HarmonyMethod(typeof(DialogPatches), nameof(AfterUpdateBlocking)));
         harmony.Patch(AccessTools.PropertyGetter(typeof(AvatarNameplateVisibilityDriver), "ShouldBeVisible"),
             prefix: new HarmonyMethod(typeof(DialogPatches), nameof(BeforeShouldBeVisible)));
+        harmony.Patch(AccessTools.PropertyGetter(typeof(FrooxEngine.CommonAvatar.AvatarLiveIndicator), "ShouldBeVisible"),
+            prefix: new HarmonyMethod(typeof(DialogPatches), nameof(BeforeLiveShouldBeVisible)));
+    }
+
+    // The same choice for the live (streaming) indicator.
+    private static bool BeforeLiveShouldBeVisible(FrooxEngine.CommonAvatar.AvatarLiveIndicator __instance, ref bool __result)
+    {
+        if (Guard.Disabled) return true;
+        bool decided = false, visible = false;
+        Guard.Run("choosing a live indicator", () => decided = Nameplates.TryDecideLive(__instance, out visible));
+        if (decided) __result = visible;
+        return !decided;
     }
 
     // After the engine works out someone's blocking: add personal space hiding if they're in your space.
