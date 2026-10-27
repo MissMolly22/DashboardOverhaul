@@ -11,6 +11,9 @@ namespace ContactsTabOverhaul;
 // How it's placed: a new child of a column, stretched over part of it with anchors (0..1 of the parent's rect).
 // UIX draws children in order, so a large OrderOffset draws it on top of the column's own content. Hiding it
 // (ActiveSelf = false) shows that content again, untouched.
+//
+// Never put a scroll area (or any Mask) in a panel: masks work by stencilling, and an extra one drawn before the
+// dialog's message list stops that list from drawing (seen with the bust icon, and again with the people list).
 internal static class Overlay
 {
     // The messages column: the closest slot that holds both the message list and the Send button. Finding it this
@@ -36,6 +39,10 @@ internal static class Overlay
         background.RectTransform.OffsetMax.Value = float2.One * -2f;
         background.Sprite.Target = ui.Style.ButtonSprite;
         background.NineSliceSizing.Value = ui.Style.NineSliceSizing;
+        // Rows keep their own heights (only rows marked flexible grow), and auto-sized text stays at a normal size.
+        // Without this the layout stretches every row to share the panel's height and titles grow to fill them.
+        ui.Style.ForceExpandHeight = false;
+        ui.Style.TextAutoSizeMax = 24f;
         ui.VerticalLayout(6f, 8f);
         return ui;
     }
