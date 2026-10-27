@@ -27,6 +27,10 @@ public class ContactsTabOverhaul : ResoniteMod
         () => 30);
 
     [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<float> PersonalSpaceDistance = new("personal_space_distance",
+        "Metres: people you've given personal space are hidden while their head is closer than this to yours.", () => 1f);
+
+    [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> BatchLoading = new("batch_loading",
         "Build the contact list over several frames the first time Contacts opens, instead of all at once.", () => true);
 
@@ -63,6 +67,7 @@ public class ContactsTabOverhaul : ResoniteMod
         try
         {
             DialogPatches.Apply(harmony);
+            PersonalSpace.Start(FrooxEngine.Engine.Current);
             Msg("Patched the Contacts screen.");
         }
         catch (Exception ex)

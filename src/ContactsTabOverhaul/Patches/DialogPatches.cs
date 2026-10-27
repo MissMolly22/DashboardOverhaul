@@ -24,6 +24,27 @@ internal static class DialogPatches
         Patch(harmony, typeof(SessionItem), "OnSelected", postfix: nameof(AfterSessionSelected));
         harmony.Patch(AccessTools.DeclaredMethod(typeof(SessionItem), "Update", [typeof(SessionInfo), typeof(bool)]),
             postfix: new HarmonyMethod(typeof(DialogPatches), nameof(AfterSessionUpdate)));
+        // Per-person view settings (gear panel): personal space and custom nameplates.
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(FrooxEngine.User), "UpdateBlocking", [typeof(bool)]),
+            postfix: new HarmonyMethod(typeof(DialogPatches), nameof(AfterUpdateBlocking)));
+        harmony.Patch(AccessTools.PropertyGetter(typeof(AvatarNameplateVisibilityDriver), "ShouldBeVisible"),
+            prefix: new HarmonyMethod(typeof(DialogPatches), nameof(BeforeShouldBeVisible)));
+    }
+
+    // After the engine works out someone's blocking: add personal space hiding if they're in your space.
+    private static void AfterUpdateBlocking(FrooxEngine.User __instance)
+    {
+        if (!Guard.Disabled) Guard.Run("applying personal space", () => PersonalSpace.AfterUpdateBlocking(__instance));
+    }
+
+    // Decides nameplate visibility for people whose custom nameplate you've hidden; everyone else runs the original.
+    private static bool BeforeShouldBeVisible(AvatarNameplateVisibilityDriver __instance, ref bool __result)
+    {
+        if (Guard.Disabled) return true;
+        bool decided = false, visible = false;
+        Guard.Run("choosing a nameplate", () => decided = Nameplates.TryDecide(__instance, out visible));
+        if (decided) __result = visible;
+        return !decided;
     }
 
     private static void Patch(Harmony harmony, System.Type type, string method, string? prefix = null, string? postfix = null) =>

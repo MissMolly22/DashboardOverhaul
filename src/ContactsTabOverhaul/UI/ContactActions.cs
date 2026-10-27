@@ -36,7 +36,9 @@ internal static class ContactActions
         var ui = dialog.actionsUi;
         foreach (var button in row.GetComponentsInChildren<Button>())
             if (GearPanel.HandlerOf(button) == "OnAddContact") button.Slot.ActiveSelf = false;
-        bool hasManageButtons = GearPanel.TakeButtons(dialog, row);
+        GearPanel.TakeButtons(dialog, row);
+        GearPanel.AddViewToggles(dialog, FolderBook.For(owner), contact.ContactUserId);
+        bool hasManageButtons = true;   // the personal space and nameplate switches are always there
 
         var contactIcon = ContactIcon.Add(dialog, ui, contact);
         if (hasManageButtons)

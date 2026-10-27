@@ -195,6 +195,23 @@ internal sealed class FolderBook
         Save();
     }
 
+    // ---- per-person view settings ------------------------------------------------------------------------------------
+
+    public bool HasPersonalSpace(string userId) => _data.PersonalSpace.Contains(userId);
+    public IReadOnlyList<string> PersonalSpace => _data.PersonalSpace;
+    public void SetPersonalSpace(string userId, bool on) => SetIn(_data.PersonalSpace, userId, on);
+
+    public bool UsesDefaultNameplate(string userId) => _data.DefaultNameplates.Contains(userId);
+    public void SetDefaultNameplate(string userId, bool on) => SetIn(_data.DefaultNameplates, userId, on);
+
+    private void SetIn(List<string> list, string userId, bool on)
+    {
+        if (on == list.Contains(userId)) return;
+        if (on) list.Add(userId);
+        else list.Remove(userId);
+        Save();
+    }
+
     // ---- headless accounts ------------------------------------------------------------------------------------------
 
     public bool IsHeadless(string contactId) => _data.HeadlessAccounts.Contains(contactId);

@@ -78,6 +78,18 @@ internal static class EngineCheck
         if (AccessTools.Property(typeof(SkyFrost.Base.SessionInfo), "SessionUsers") == null) missing.Add("SessionInfo.SessionUsers");
         if (AccessTools.DeclaredField(typeof(ContactsDialog), "_sessionsRoot")?.FieldType != typeof(SyncRef<Slot>))
             missing.Add("ContactsDialog._sessionsRoot");
+        // Personal space and per-person nameplates.
+        if (AccessTools.DeclaredMethod(typeof(User), "UpdateBlocking", [typeof(bool)]) == null) missing.Add("User.UpdateBlocking");
+        foreach (var flag in new[] { "IsRenderingLocallyBlocked", "IsCollisionLocallyBlocked" })
+            if (AccessTools.DeclaredProperty(typeof(User), flag)?.SetMethod == null) missing.Add("User." + flag);
+        if (AccessTools.DeclaredProperty(typeof(UserRoot), "HeadPosition") == null) missing.Add("UserRoot.HeadPosition");
+        if (AccessTools.PropertyGetter(typeof(AvatarNameplateVisibilityDriver), "ShouldBeVisible") == null)
+            missing.Add("AvatarNameplateVisibilityDriver.ShouldBeVisible");
+        foreach (var field in new[] { "_hideLocally", "_settings" })
+            if (AccessTools.DeclaredField(typeof(AvatarNameplateVisibilityDriver), field) == null)
+                missing.Add("AvatarNameplateVisibilityDriver." + field);
+        if (AccessTools.DeclaredMethod(typeof(AvatarNameplateVisibilityDriver), "UpdateVisibility") == null)
+            missing.Add("AvatarNameplateVisibilityDriver.UpdateVisibility");
         // The toolbar's unread count.
         if (AccessTools.Property(typeof(SkyFrost.Base.MessageManager), "TotalUnreadCount") == null) missing.Add("MessageManager.TotalUnreadCount");
         if (AccessTools.DeclaredMethod(typeof(Userspace), "OpenContextMenu", [typeof(Slot), typeof(ContextMenuOptions), typeof(Func<ContextMenu, System.Threading.Tasks.Task>)]) == null)

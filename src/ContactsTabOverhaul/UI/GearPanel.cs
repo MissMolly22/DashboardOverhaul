@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Elements.Core;
@@ -63,6 +64,51 @@ internal static class GearPanel
         state.HasButtons = slots.Count > 0;
         UpdateVisible(state);
         return state.HasButtons;
+    }
+
+    // Our own per-person switches, above the engine's buttons: personal space, and their custom nameplate. Each is
+    // highlighted like the engine's block buttons while it's on.
+    public static void AddViewToggles(ContactsDialog dialog, Model.FolderBook book, string userId)
+    {
+        if (!States.TryGetValue(dialog, out var state) || state.Content == null) return;
+        var ui = new UIBuilder(state.Content);
+        RadiantUI_Constants.SetupDefaultStyle(ui);
+        ui.Style.MinHeight = RowHeight;
+        ui.Style.TextColor = RadiantUI_Constants.TEXT_COLOR;
+
+        ViewToggle(ui, -200, () => book.HasPersonalSpace(userId),
+            on => on ? "Personal space: on" : "Personal space: off",
+            on =>
+            {
+                book.SetPersonalSpace(userId, on);
+                PersonalSpace.CheckNow(dialog.Engine);
+            });
+        ViewToggle(ui, -100, () => !book.UsesDefaultNameplate(userId),
+            on => on ? "Custom nameplate: shown" : "Custom nameplate: hidden",
+            shown =>
+            {
+                book.SetDefaultNameplate(userId, !shown);
+                Nameplates.Refresh(dialog.Engine, userId);
+            }, highlightWhenOff: true);
+        state.HasButtons = true;
+        UpdateVisible(state);
+    }
+
+    // A two-state button. `order` puts it before the engine's buttons, which keep their own (positive) order.
+    private static void ViewToggle(UIBuilder ui, long order, Func<bool> isOn, Func<bool, string> label, Action<bool> set,
+        bool highlightWhenOff = false)
+    {
+        var button = ui.Button((LocaleString)label(isOn()));
+        button.Slot.OrderOffset = order;
+        void Paint(bool on) => button.SetColors(on != highlightWhenOff ? ContactsDialog.BLOCK_ON_COLOR : RadiantUI_Constants.BUTTON_COLOR);
+        Paint(isOn());
+        button.LocalPressed += (_, _) => Guard.Run("a contact view setting", () =>
+        {
+            bool on = !isOn();
+            set(on);
+            button.Label.Content.Value = label(on);
+            Paint(on);
+        });
     }
 
     // Nothing to manage (no contact selected, or yourself).

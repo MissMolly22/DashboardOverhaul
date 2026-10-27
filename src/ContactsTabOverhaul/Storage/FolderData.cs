@@ -8,7 +8,7 @@ namespace ContactsTabOverhaul.Storage;
 // Fields added in later versions get defaults, so older files load unchanged.
 public sealed class FolderData
 {
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 8;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -43,6 +43,11 @@ public sealed class FolderData
 
     // v7: the toolbar's "collapse all" mode: every folder shows only its header, online people included.
     public bool CollapseAll { get; set; }
+
+    // v8: people given personal space (hidden when they come close), and people whose custom nameplate is replaced
+    // by the regular one for you.
+    public List<string> PersonalSpace { get; set; } = [];
+    public List<string> DefaultNameplates { get; set; } = [];
 
     // v4: your private notes about contacts (contact user ID -> text).
     public Dictionary<string, string> Notes { get; set; } = [];
