@@ -18,7 +18,8 @@ public class ContactsTabOverhaul : ResoniteMod
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> SimulateFailure = new("simulate_failure",
-        "Debug: throw inside the Contacts layout to test the fallback to the normal screen.", () => false);
+        "Debug: throw inside the Contacts layout to test the fallback to the normal screen. Turns itself off at every start.",
+        () => false);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<int> InactiveDays = new("inactive_days",
@@ -42,6 +43,14 @@ public class ContactsTabOverhaul : ResoniteMod
     public override void OnEngineInit()
     {
         Config = GetConfiguration();
+        // RML saves every setting, so a fallback test left on would carry into the next session and switch the mod
+        // off straight away. The test switch only ever lasts for the session it was turned on in.
+        if (Config?.GetValue(SimulateFailure) == true)
+        {
+            Config.Set(SimulateFailure, false);
+            Config.Save();
+            Msg("Turned the simulate_failure test setting back off for this session.");
+        }
 
         var missing = EngineCheck.FindMissingMembers();
         if (missing.Count > 0)

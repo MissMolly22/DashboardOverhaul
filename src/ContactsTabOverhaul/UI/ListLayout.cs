@@ -19,7 +19,8 @@ namespace ContactsTabOverhaul;
 // and hiding a row means Slot.ActiveSelf = false (an inactive child takes no space in the layout). Our own rows
 // (toolbar, folder headers, folder editors, the "Contacts" divider) are extra children of that same slot.
 //
-// Top to bottom: toolbar, Pinned, your folders, Headlesses, "Contacts" divider, contacts in no folder, Inactive.
+// Top to bottom: toolbar, Pinned, your folders, Headlesses, "Contacts" divider, the rest (online people and
+// requests), Offline, Inactive.
 //
 // Our rows are only ever created or destroyed inside Sort, which runs from OnCommonUpdate. Button handlers just change
 // the model and set `sortList`, so a button is never destroyed while its own press is being handled.
@@ -129,9 +130,10 @@ internal static class ListLayout
                 if (book.IsPinned(id)) folderId = FolderBook.PinnedId;
                 else if (book.FolderOf(id) is { } userFolder) folderId = userFolder;
                 else if (book.IsHeadless(id)) folderId = FolderBook.HeadlessId;
-                else if (inactiveDays > 0 && !online && CanBeInactive(dialog, item.Contact) &&
-                         book.IsInactive(id, ToUtc(item.Contact.LatestMessageTime), now, inactiveAfter))
-                    folderId = FolderBook.InactiveId;
+                else if (!online && IsMutualContact(dialog, item.Contact))
+                    folderId = inactiveDays > 0 && book.IsInactive(id, ToUtc(item.Contact.LatestMessageTime), now, inactiveAfter)
+                        ? FolderBook.InactiveId
+                        : FolderBook.OfflineId;
             }
             if (folderId != null && members.TryGetValue(folderId, out var list))
             {
@@ -170,7 +172,7 @@ internal static class ListLayout
             list.Sort(CompareInFolder);
             row.Collapsed = book!.IsCollapsed(folderId);
             row.MemberCount = list.Count;
-            SetText(row.Toggle.Label, folderId == FolderBook.InactiveId
+            SetText(row.Toggle.Label, folderId is FolderBook.InactiveId or FolderBook.OfflineId   // all offline anyway
                 ? $"{Arrow(row.Collapsed)}  {name}   ({list.Count})"
                 : $"{Arrow(row.Collapsed)}  {name}   ({list.Count(IsOnline)}/{list.Count} online)");
             ApplyColor(book, row);
@@ -192,7 +194,11 @@ internal static class ListLayout
         if (state.Divider != null) Place(state.Divider);
         normal.Sort(CompareLikeEngine);
         foreach (var item in normal) Place(item.Slot);
-        if (book != null) PlaceFolder(FolderBook.InactiveId, $"Inactive {inactiveDays}+ days");
+        if (book != null)
+        {
+            PlaceFolder(FolderBook.OfflineId, "Offline");
+            PlaceFolder(FolderBook.InactiveId, $"Inactive {inactiveDays}+ days");
+        }
         foreach (var slot in others) Place(slot);
 
         int shown = ApplyVisibility(dialog, state);
@@ -225,8 +231,11 @@ internal static class ListLayout
         {
             if (item.IsRemoved) continue;
             // While searching, every match shows, even inside a collapsed folder. Otherwise a collapsed folder hides
-            // only its offline members.
-            bool visible = searching ? Matches(state, item, term) : !(folder is { Collapsed: true } && !IsOnline(item));
+            // only its offline members, and never anyone with unread messages: they stay in view until read, and the
+            // engine's unread-count change then triggers a re-sort.
+            bool visible = searching
+                ? Matches(state, item, term)
+                : !(folder is { Collapsed: true } && !IsOnline(item) && !item.HasMessages);
             if (SetActive(item.Slot, visible)) changed++;
             if (visible && folder != null) shownInFolder[folder] = shownInFolder.GetValueOrDefault(folder) + 1;
         }
@@ -272,7 +281,7 @@ internal static class ListLayout
         }
 
         state.Toolbar ??= BuildToolbar(dialog, state, book, listRoot);
-        foreach (var builtIn in new[] { FolderBook.PinnedId, FolderBook.HeadlessId, FolderBook.InactiveId })
+        foreach (var builtIn in new[] { FolderBook.PinnedId, FolderBook.HeadlessId, FolderBook.OfflineId, FolderBook.InactiveId })
             if (!state.Folders.ContainsKey(builtIn))
                 state.Folders[builtIn] = BuildFolderRow(dialog, state, book, listRoot, builtIn, builtIn: true);
 
@@ -469,8 +478,9 @@ internal static class ListLayout
     // Cloud times arrive as UTC; anything marked local is converted so it compares correctly with DateTime.UtcNow.
     private static DateTime ToUtc(DateTime time) => time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : time;
 
-    // Only real, accepted contacts can be "inactive": not you, not the Resonite bot, not pending requests.
-    private static bool CanBeInactive(ContactsDialog dialog, Contact contact) =>
+    // Only real, accepted contacts go in Offline or Inactive: not you, not the Resonite bot, not pending requests
+    // (those stay in the main list, where the engine shows them near the top).
+    private static bool IsMutualContact(ContactsDialog dialog, Contact contact) =>
         contact.ContactStatus == ContactStatus.Accepted && contact.IsAccepted && !contact.IsSelfContact &&
         contact.ContactUserId != dialog.Cloud.Platform.AppUserId;
 

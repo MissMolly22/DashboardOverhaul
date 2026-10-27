@@ -27,6 +27,7 @@ internal static class FolderColors
     {
         FolderBook.InactiveId => RadiantUI_Constants.Sub.PURPLE.SetA(0.5f),
         FolderBook.HeadlessId => RadiantUI_Constants.Sub.CYAN,
+        FolderBook.OfflineId => colorX.FromHexCode("#3b3f4a"),   // the palette's grey
         _ => RadiantUI_Constants.Sub.PURPLE,
     };
 

@@ -13,6 +13,7 @@ internal sealed class FolderBook
     // IDs for the built-in folders. User folder IDs are GUIDs, so these can't collide.
     public const string PinnedId = "@pinned";
     public const string HeadlessId = "@headless";
+    public const string OfflineId = "@offline";
     public const string InactiveId = "@inactive";
 
     // Last-seen times only need to be accurate to well under a day, so they're saved at most once an hour per contact.
@@ -101,6 +102,7 @@ internal sealed class FolderBook
     {
         PinnedId => _data.PinnedCollapsed,
         HeadlessId => _data.HeadlessCollapsed,
+        OfflineId => _data.OfflineCollapsed,
         InactiveId => _data.InactiveCollapsed,
         _ => Get(folderId)?.Collapsed ?? false,
     };
@@ -113,6 +115,7 @@ internal sealed class FolderBook
         {
             case PinnedId: _data.PinnedCollapsed = collapsed; break;
             case HeadlessId: _data.HeadlessCollapsed = collapsed; break;
+            case OfflineId: _data.OfflineCollapsed = collapsed; break;
             case InactiveId: _data.InactiveCollapsed = collapsed; break;
             default:
                 var folder = Get(folderId);
@@ -123,7 +126,7 @@ internal sealed class FolderBook
         Save();
     }
 
-    public static bool IsBuiltIn(string folderId) => folderId is PinnedId or HeadlessId or InactiveId;
+    public static bool IsBuiltIn(string folderId) => folderId is PinnedId or HeadlessId or OfflineId or InactiveId;
 
     // The folder's chosen header colour ("#rrggbb"), or null for its default. Works for built-in folders too.
     public string? GetColor(string folderId) =>
