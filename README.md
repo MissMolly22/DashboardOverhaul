@@ -46,7 +46,13 @@ sessions, and a faster list to open and search.
   | Purple, **?** | They sent you a request | Accepts it |
   | Green, **✓** | Contacts with each other | Nothing |
 
-- **Gear**: opens a panel with Remove, Ignore request, Ban and Block, the game's own buttons moved out of the way.
+- **Gear**: opens a panel with Remove, Ignore request, Ban and Block, the game's own buttons moved out of the way,
+  plus two per-person switches:
+  - **Personal space**: while that person's head is within 1 m of yours (`personal_space_distance`), their avatar
+    and their touch disappear for you; their voice stays. They come back when they step away. See
+    [Personal space](#personal-space).
+  - **Custom nameplate**: hide just that person's custom nameplate. Their regular name tag, badges and live
+    indicator show instead, while everyone else keeps their custom ones.
 - **Thumbtack**: pin or unpin (green when pinned).
 - **Clipboard**: opens a notes panel over the messages column for your own private notes about the contact (cyan
   when the contact has a note). Enter finishes; Shift+Enter starts a new line.
@@ -90,6 +96,7 @@ or in `rml_config/ContactsTabOverhaul.json`.
 | `inactive_days` | 30 | Days without activity before a contact goes in the Inactive folder. 0 turns the folder off. |
 | `batch_loading` | true | Build the contact list over several frames the first time Contacts opens. |
 | `load_budget_ms` | 3 | With `batch_loading`, milliseconds per frame spent building contact rows. |
+| `personal_space_distance` | 1 | Metres: people you've given personal space are hidden while their head is closer than this to yours. 0 turns it off. |
 | `log_timings` | false | Debug: log how long each sort and search takes. |
 | `simulate_failure` | false | Debug: force the fallback to the normal Contacts screen. Turns itself off at every start. |
 
@@ -103,13 +110,27 @@ Resonite doesn't tell clients when an offline contact was last online. ContactsT
 A contact with neither counts as inactive, and leaves the folder as soon as they're seen online. Contacts who
 appear offline (Invisible) can end up in this folder too.
 
+## Personal space
+
+Resonite itself has no personal space setting; this is the mod's own. It uses the same switches as the game's
+blocking (rendering and collision for that one person), only while they're close, so their avatar and touch vanish
+but you can still hear them.
+
+It works both ways only with people who also have ContactsTabOverhaul. Resonite's mutual block reaches the other
+person because your user carries a list their game reads; there's no such list for personal space, so the mod adds a
+small temporary slot to your user in each session, named `ContactsTabOverhaul Personal Space`, listing the people
+*in that session* you've given space to. Their copy of the mod reads it and gives you the same space back. Anyone in
+the session who inspects your user can see that slot. Without the mod on their side, only your view changes.
+
 ## Your data
 
 Saved in `%AppData%\ContactsTabOverhaul\<your user ID>.json`, one file per account: folders and who's in them, pins,
-colours, collapsed states, notes, known headless accounts and last-seen times. It lives outside the game folder, so
-it survives uninstalling the mod or reinstalling Resonite. (On Linux under Proton, `%AppData%` is inside Resonite's
-Proton prefix.) Contacts are stored by user ID, so username changes don't matter. If the file can't be read, it's
-set aside as `*.unreadable-<time>` instead of being overwritten. Nothing is uploaded anywhere.
+colours, collapsed states, notes, personal space and nameplate choices, known headless accounts and last-seen times.
+It lives outside the game folder, so it survives uninstalling the mod or reinstalling Resonite. (On Linux under
+Proton, `%AppData%` is inside Resonite's Proton prefix.) Contacts are stored by user ID, so username changes don't
+matter. If the file can't be read, it's set aside as `*.unreadable-<time>` instead of being overwritten. Nothing is
+uploaded anywhere; the only thing others can see is the personal space slot described above, while you're in a
+session with someone you've given space to.
 
 ## If a Resonite update breaks it
 
