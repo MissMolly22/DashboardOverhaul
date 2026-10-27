@@ -19,6 +19,7 @@
     <ResoniteReference Include="FrooxEngine" />
     <ResoniteReference Include="FrooxEngine.Store" />
     <ResoniteReference Include="Elements.Assets" />
+    <ResoniteReference Include="Renderite.Shared" />
     <ResoniteReference Include="Elements.Core" />
     <ResoniteReference Include="SkyFrost.Base" />
     <ResoniteReference Include="SkyFrost.Base.Models" />

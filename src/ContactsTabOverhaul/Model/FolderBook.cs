@@ -123,6 +123,29 @@ internal sealed class FolderBook
         Save();
     }
 
+    public static bool IsBuiltIn(string folderId) => folderId is PinnedId or HeadlessId or InactiveId;
+
+    // The folder's chosen header colour ("#rrggbb"), or null for its default. Works for built-in folders too.
+    public string? GetColor(string folderId) =>
+        IsBuiltIn(folderId) ? _data.BuiltInColors.GetValueOrDefault(folderId) : Get(folderId)?.Color;
+
+    // null resets to the default colour.
+    public void SetColor(string folderId, string? color)
+    {
+        if (GetColor(folderId) == color) return;
+        if (IsBuiltIn(folderId))
+        {
+            if (color == null) _data.BuiltInColors.Remove(folderId);
+            else _data.BuiltInColors[folderId] = color;
+        }
+        else if (Get(folderId) is { } folder)
+        {
+            folder.Color = color;
+        }
+        else return;
+        Save();
+    }
+
     // ---- pins -------------------------------------------------------------------------------------------------------
 
     public IReadOnlyList<string> Pinned => _data.Pinned;

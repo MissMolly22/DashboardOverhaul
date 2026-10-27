@@ -27,18 +27,23 @@ internal static class ListLayout
 {
     private const string NewFolderName = "New folder";
 
-    private sealed class FolderRow(string folderId, Slot header, Button toggle, bool builtIn)
+    private sealed class FolderRow(string folderId, Slot header, Image background, Button toggle, bool builtIn)
     {
         public readonly string FolderId = folderId;
         public readonly Slot Header = header;
+        public readonly Image Background = background;
         public readonly Button Toggle = toggle;
-        // Built-in folders (Pinned, Inactive) can't be edited and hide their header when empty.
+        // Built-in folders (Pinned, Headlesses, Inactive) can only be recoloured, and hide their header when empty.
         public readonly bool BuiltIn = builtIn;
         public bool Collapsed;
         public int MemberCount;
+        public colorX? Color;   // the colour last applied to the header
+        // While editing: the rename/move/delete row (your folders only) and the colour row (all folders).
         public Slot? Editor;
         public Button? Delete;
         public bool DeleteArmed;
+        public Slot? Colors;
+        public readonly List<(Button Swatch, string Hex)> Swatches = [];
     }
 
     private sealed class State
@@ -168,8 +173,10 @@ internal static class ListLayout
             SetText(row.Toggle.Label, folderId == FolderBook.InactiveId
                 ? $"{Arrow(row.Collapsed)}  {name}   ({list.Count})"
                 : $"{Arrow(row.Collapsed)}  {name}   ({list.Count(IsOnline)}/{list.Count} online)");
+            ApplyColor(book, row);
             Place(row.Header);
             if (row.Editor != null) Place(row.Editor);
+            if (row.Colors != null) Place(row.Colors);
             foreach (var item in list) Place(item.Slot);
         }
 
@@ -228,6 +235,7 @@ internal static class ListLayout
             bool header = searching ? shownInFolder.ContainsKey(row) : !row.BuiltIn || row.MemberCount > 0;
             SetActive(row.Header, header);
             if (row.Editor != null) SetActive(row.Editor, !searching);
+            if (row.Colors != null) SetActive(row.Colors, !searching);
         }
         if (state.Toolbar != null) SetActive(state.Toolbar, !searching);
         if (state.Divider != null) SetActive(state.Divider, !searching && state.DividerWanted);
@@ -266,28 +274,40 @@ internal static class ListLayout
         state.Toolbar ??= BuildToolbar(dialog, state, book, listRoot);
         foreach (var builtIn in new[] { FolderBook.PinnedId, FolderBook.HeadlessId, FolderBook.InactiveId })
             if (!state.Folders.ContainsKey(builtIn))
-                state.Folders[builtIn] = BuildFolderRow(dialog, state, book, listRoot, builtIn, editable: false);
+                state.Folders[builtIn] = BuildFolderRow(dialog, state, book, listRoot, builtIn, builtIn: true);
 
         foreach (var id in state.Folders.Where(f => !f.Value.BuiltIn && book.Get(f.Key) == null).Select(f => f.Key).ToList())
         {
             DestroyFolderRow(state.Folders[id]);
             state.Folders.Remove(id);
         }
-        if (state.EditingFolderId != null && book.Get(state.EditingFolderId) == null) state.EditingFolderId = null;
-
+        if (state.EditingFolderId != null && !state.Folders.ContainsKey(state.EditingFolderId)) state.EditingFolderId = null;
         foreach (var folder in book.Folders)
-        {
-            if (!state.Folders.TryGetValue(folder.Id, out var row))
-                state.Folders[folder.Id] = row = BuildFolderRow(dialog, state, book, listRoot, folder.Id, editable: true);
+            if (!state.Folders.ContainsKey(folder.Id))
+                state.Folders[folder.Id] = BuildFolderRow(dialog, state, book, listRoot, folder.Id, builtIn: false);
 
-            bool editing = state.EditingFolderId == folder.Id;
-            if (editing && row.Editor == null) BuildEditor(dialog, state, book, listRoot, row, folder.Name);
-            if (!editing && row.Editor != null)
+        // The editing rows exist only for the folder being edited.
+        foreach (var row in state.Folders.Values)
+        {
+            bool editing = state.EditingFolderId == row.FolderId;
+            if (editing)
+            {
+                if (!row.BuiltIn && row.Editor == null) BuildEditor(dialog, state, book, listRoot, row, book.Get(row.FolderId)!.Name);
+                if (row.Colors == null) BuildColors(dialog, book, listRoot, row);
+                continue;
+            }
+            if (row.Editor != null)
             {
                 row.Editor.Destroy();
                 row.Editor = null;
                 row.Delete = null;
                 row.DeleteArmed = false;
+            }
+            if (row.Colors != null)
+            {
+                row.Colors.Destroy();
+                row.Colors = null;
+                row.Swatches.Clear();
             }
         }
 
@@ -304,6 +324,7 @@ internal static class ListLayout
         {
             state.OurRows.Add(row.Header);
             if (row.Editor != null) state.OurRows.Add(row.Editor);
+            if (row.Colors != null) state.OurRows.Add(row.Colors);
         }
     }
 
@@ -319,29 +340,60 @@ internal static class ListLayout
         return row;
     }
 
-    private static FolderRow BuildFolderRow(ContactsDialog dialog, State state, FolderBook book, Slot listRoot, string folderId, bool editable)
+    private static FolderRow BuildFolderRow(ContactsDialog dialog, State state, FolderBook book, Slot listRoot, string folderId, bool builtIn)
     {
-        var color = folderId switch
-        {
-            FolderBook.InactiveId => RadiantUI_Constants.Sub.PURPLE.SetA(0.5f),
-            FolderBook.HeadlessId => RadiantUI_Constants.Sub.CYAN,
-            _ => RadiantUI_Constants.Sub.PURPLE,
-        };
+        var color = FolderColors.For(book, folderId);
         var ui = Rows.Begin(listRoot, "ContactsTabOverhaul Folder", color, out var header);
         var toggle = Rows.WideButton(ui, "", color, () =>
         {
             book.SetCollapsed(folderId, !book.IsCollapsed(folderId));
             dialog.sortList = true;
         });
-        if (editable)
+        Rows.SmallButton(ui, "Edit", 56f, () =>
         {
-            Rows.SmallButton(ui, "Edit", 56f, () =>
+            state.EditingFolderId = state.EditingFolderId == folderId ? null : folderId;
+            dialog.sortList = true;
+        });
+        return new FolderRow(folderId, header, header.GetComponent<Image>(), toggle, builtIn) { Color = color };
+    }
+
+    // Recolours a header (its panel and its button) when the folder's colour has changed, and moves the ✓ to the
+    // chosen swatch. A button's colour is driven by its ColorDrivers, so it's changed with SetColors, not the tint.
+    private static void ApplyColor(FolderBook book, FolderRow row)
+    {
+        var color = FolderColors.For(book, row.FolderId);
+        if (row.Color != color)
+        {
+            row.Background.Tint.Value = color;
+            row.Toggle.SetColors(color);
+            row.Color = color;
+        }
+        string? chosen = book.GetColor(row.FolderId);
+        foreach (var (swatch, hex) in row.Swatches)
+            if (!swatch.IsRemoved) SetText(swatch.Label, hex == chosen ? "✓" : "");
+    }
+
+    // The colour row under a folder being edited: one swatch per palette colour, and Reset (back to the default).
+    private static void BuildColors(ContactsDialog dialog, FolderBook book, Slot listRoot, FolderRow row)
+    {
+        // The contact list is narrow, so the swatches share whatever width the row has.
+        var ui = Rows.Begin(listRoot, "ContactsTabOverhaul Folder Colours", RadiantUI_Constants.BG_COLOR, out var colors);
+        foreach (var (_, hex) in FolderColors.Palette)
+        {
+            var swatch = Rows.Swatch(ui, colorX.FromHexCode(hex), () =>
             {
-                state.EditingFolderId = state.EditingFolderId == folderId ? null : folderId;
+                book.SetColor(row.FolderId, hex);
                 dialog.sortList = true;
             });
+            row.Swatches.Add((swatch, hex));
         }
-        return new FolderRow(folderId, header, toggle, builtIn: !editable);
+        Rows.SmallButton(ui, "Reset", 56f, () =>
+        {
+            book.SetColor(row.FolderId, null);
+            dialog.sortList = true;
+        });
+        row.Colors = colors;
+        row.Color = null;   // refresh the ✓ marks on the next placement
     }
 
     // The row under a folder header while it's being edited: rename, move up/down, delete (press twice).
@@ -393,6 +445,7 @@ internal static class ListLayout
     {
         if (!row.Header.IsRemoved) row.Header.Destroy();
         if (row.Editor is { IsRemoved: false }) row.Editor.Destroy();
+        if (row.Colors is { IsRemoved: false }) row.Colors.Destroy();
     }
 
     private static void DestroySlot(ref Slot? slot)

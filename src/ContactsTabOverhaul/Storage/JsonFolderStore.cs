@@ -62,6 +62,7 @@ public sealed class JsonFolderStore(string directory, params string[] legacyDire
             data.LastSeenOnline ??= [];
             data.HeadlessAccounts ??= [];
             data.Notes ??= [];
+            data.BuiltInColors ??= [];
             data.Version = FolderData.CurrentVersion;
             return data;
         }

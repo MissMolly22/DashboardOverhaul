@@ -50,6 +50,18 @@ internal static class Rows
         return button;
     }
 
+    // A colour swatch: a blank button in `color` that shares the row's width with its neighbours.
+    public static Button Swatch(UIBuilder ui, colorX color, Action onPress)
+    {
+        Flexible(ui);
+        ui.Style.MinWidth = 16f;
+        ui.Style.ButtonTextAlignment = Alignment.MiddleCenter;
+        var button = ui.Button((LocaleString)"");
+        button.SetColors(color);
+        button.LocalPressed += (_, _) => Guard.Run("a colour swatch", onPress);
+        return button;
+    }
+
     // A single-line text box. onDone runs when editing ends (Enter, or clicking away) with the new text.
     public static TextField NameField(UIBuilder ui, string text, Action<string> onDone)
     {

@@ -8,7 +8,7 @@ namespace ContactsTabOverhaul.Storage;
 // Fields added in later versions get defaults, so older files load unchanged.
 public sealed class FolderData
 {
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public int Version { get; set; } = CurrentVersion;
 
@@ -40,6 +40,9 @@ public sealed class FolderData
 
     // v4: your private notes about contacts (contact user ID -> text).
     public Dictionary<string, string> Notes { get; set; } = [];
+
+    // v5: header colours chosen for the built-in folders (folder ID -> "#rrggbb"); missing = the default colour.
+    public Dictionary<string, string> BuiltInColors { get; set; } = [];
 }
 
 public sealed class FolderEntry
@@ -47,4 +50,7 @@ public sealed class FolderEntry
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public bool Collapsed { get; set; }
+
+    // v5: header colour as "#rrggbb", or null for the default.
+    public string? Color { get; set; }
 }
