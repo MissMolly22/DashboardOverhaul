@@ -14,7 +14,7 @@ public class ContactsTabOverhaul : ResoniteMod
     public override string Name => "ContactsTabOverhaul";
     public override string Author => "Miss-Molly";
     public override string Version => "1.1.0";
-    public override string Link => "https://github.com/MissMolly22/ContactFolders";
+    public override string Link => "https://github.com/MissMolly22/ContactsTabOverhaul";
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> SimulateFailure = new("simulate_failure",
