@@ -4,6 +4,9 @@ A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoade
 of Resonite's dash: a tidier category list with folders, Popular Worlds and Favorite Worlds lists, a favourite heart
 on every public world, Public / Published tags on your own worlds, and two extra buttons in the world window.
 
+> **Vibe-coded:** this mod was made with [Claude Code](https://claude.com/claude-code). I described what I wanted and
+> tested each change in-game; Claude wrote the code.
+
 ## Features
 
 **The category list** (left side of the Worlds tab)
