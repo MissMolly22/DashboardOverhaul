@@ -7,8 +7,6 @@ and nameplate switches, a people list for sessions, and a faster list to open an
 > **Note:** this is a vibe-coded mod. It was made with [Claude Code](https://claude.com/claude-code), Anthropic's AI
 > coding assistant: I described what I wanted and tested every step in-game, and Claude wrote the code.
 
-*Formerly ContactFolders. If you're upgrading from 1.0, see [Upgrading from ContactFolders](#upgrading-from-contactfolders).*
-
 ## Features
 
 **The toolbar** (top of the contact list)
@@ -82,12 +80,6 @@ and nameplate switches, a people list for sessions, and a faster list to open an
 Not compatible with other mods that change the Contacts list, such as SmoothContacts or ContactSorter.
 ContactsTabOverhaul covers what both of them do. SessionItemModal can stay installed: it uses the session
 thumbnail circle, and this mod uses the rest of the tile.
-
-### Upgrading from ContactFolders
-
-Delete `ContactFolders.dll` from `rml_mods` before adding `ContactsTabOverhaul.dll`, or both will load. Your folders,
-pins and lists are copied over automatically the first time you open Contacts. Your old mod settings aren't
-carried over; set `inactive_days` again if you'd changed it.
 
 ## Settings
 
