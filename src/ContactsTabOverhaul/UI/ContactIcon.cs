@@ -13,8 +13,7 @@ namespace ContactsTabOverhaul;
 //   purple bust, ?      they asked you         press: accept
 //   green bust, check   contacts both ways     (no action; Remove is in the gear panel)
 //
-// The game's icon set has no plain person bust that can be recoloured, so the bust is drawn from shapes (Shapes.Bust).
-// The badges are the game's own icons.
+// The bust is Resonite's default profile image (white, so it recolours), with one of the game's icons as a badge.
 internal static class ContactIcon
 {
     private enum Relation { None, Pending, TheyRequested, Mutual }
@@ -42,8 +41,9 @@ internal static class ContactIcon
         var button = ContactActions.SquareButton(ui);
         var icon = Shapes.IconBox(button.Slot, "Contact Icon");
         var circle = ui.CircleSprite;
-        Shapes.Bust(icon, circle, color);
-        var badgeBack = Shapes.Shape(icon, "Badge", new float2(0.54f, 0f), new float2(1f, 0.50f), circle, RadiantUI_Constants.BUTTON_COLOR);
+        var bust = Shapes.Shape(icon, "Bust", new float2(0f, 0f), new float2(0.74f, 1f), icon.AttachSprite(Icons.ProfileBust), color);
+        bust.PreserveAspect.Value = true;
+        var badgeBack = Shapes.Shape(icon, "Badge", new float2(0.52f, 0f), new float2(1f, 0.52f), circle, RadiantUI_Constants.BUTTON_COLOR);
         Shapes.Shape(badgeBack.Slot, "Badge Icon", new float2(0.14f, 0.14f), new float2(0.86f, 0.86f), badgeBack.Slot.AttachSprite(badge), color);
 
         button.LocalPressed += (pressed, data) => Guard.Run("the contact icon", () => Press(dialog, contact, relation, pressed, data));

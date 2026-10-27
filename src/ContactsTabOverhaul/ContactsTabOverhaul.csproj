@@ -12,7 +12,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Assets\Thumbtack.png" LogicalName="ContactsTabOverhaul.Assets.Thumbtack.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ResoniteReference Include="FrooxEngine" />
+    <ResoniteReference Include="FrooxEngine.Store" />
+    <ResoniteReference Include="Elements.Assets" />
     <ResoniteReference Include="Elements.Core" />
     <ResoniteReference Include="SkyFrost.Base" />
     <ResoniteReference Include="SkyFrost.Base.Models" />

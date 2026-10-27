@@ -48,20 +48,23 @@ internal static class ContactActions
         if (dialog._contactItems.ContainsKey(contactId))   // search results aren't contacts yet: no pin/notes/folders
         {
             var book = FolderBook.For(owner);
-            // A push-pin drawn from shapes (the game's own "Pin" icons are map pins).
-            var pin = SquareButton(ui);
-            var pinIcon = Shapes.IconBox(pin.Slot, "Pin Icon");
-            Shapes.PushPin(pinIcon, ui.CircleSprite, PinTint(book.IsPinned(contactId)));
-            pin.LocalPressed += (_, _) => Guard.Run("pinning a contact", () =>
+            // The mod's own thumbtack (see Icons); the map pin stands in until it has loaded.
+            Image? pinIcon = null;
+            (_, pinIcon) = IconButton(ui, Icons.Thumbtack ?? OfficialAssets.Common.Icons.Pin, PinTint(book.IsPinned(contactId)), () =>
             {
                 bool pinned = !book.IsPinned(contactId);
                 book.SetPinned(contactId, pinned);
-                Shapes.Recolor(pinIcon, PinTint(pinned));
+                pinIcon!.Tint.Value = PinTint(pinned);
                 dialog.sortList = true;
             });
+            if (Icons.Thumbtack == null)
+                Icons.LoadThumbtack(dialog.Engine, () => dialog.RunSynchronously(() => Guard.Run("showing the thumbtack", () =>
+                {
+                    if (Icons.Thumbtack is { } tack && pinIcon is { IsRemoved: false })
+                        pinIcon.Slot.GetComponent<StaticTexture2D>().URL.Value = tack;
+                })));
 
-            var (_, noteIcon) = IconButton(ui, OfficialAssets.Graphics.Icons.General.EditText, NoteTint(book, contactId), () =>
-                NotesPanel.Toggle(dialog));
+            var (_, noteIcon) = IconButton(ui, Icons.Clipboard, NoteTint(book, contactId), () => NotesPanel.Toggle(dialog));
             NotesPanel.SetIcon(dialog, noteIcon, () => NoteTint(book, contactId));
 
             var folders = ui.Button((LocaleString)"Folders…");
