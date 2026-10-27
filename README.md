@@ -5,6 +5,9 @@ tab of Resonite's dash along the lines of a desktop file explorer: a tidy toolba
 recent folders, sorting, search, folder colours, and an edit mode where you drag items and folders around to move and
 arrange them.
 
+> **Note:** this is a vibe-coded mod. It was made with [Claude Code](https://claude.com/claude-code), Anthropic's AI
+> coding assistant: I described what I wanted and tested every step in-game, and Claude wrote the code.
+
 ## Features
 
 **Toolbar** (top of the Inventory)
