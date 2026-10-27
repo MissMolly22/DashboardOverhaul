@@ -6,12 +6,12 @@ using FrooxEngine.UIX;
 
 namespace ContactsTabOverhaul;
 
-// The toolbar at the top of the contact list: [new folder] [unread messages] [search], left-aligned.
+// The toolbar at the top of the contact list: [unread messages] [search] [new folder], left-aligned.
 //
-//   new folder   creates a folder and opens its editor so it can be renamed.
 //   unread       shows only contacts with unread messages; a red badge counts all your unread messages. Each contact
 //                drops out of the view once their messages are read, and the view ends by itself when none are left.
 //   search       shows or hides the dialog's search box (hidden by default; hiding it clears the search).
+//   new folder   creates a folder and opens its editor so it can be renamed.
 internal static partial class ListLayout
 {
     private const float ToolbarIconWidth = 40f;
@@ -39,16 +39,6 @@ internal static partial class ListLayout
         var bar = state.Bar;
         var ui = Rows.Begin(listRoot, "ContactsTabOverhaul Toolbar", RadiantUI_Constants.BG_COLOR, out var row);
 
-        var (newFolder, _) = Rows.IconButton(ui, FolderIcon, ToolbarIconWidth, () =>
-        {
-            var folder = book.Create(NewFolderName);
-            state.EditingFolderId = folder.Id;   // open its editor so it can be renamed straight away
-            dialog.sortList = true;
-        });
-        var plus = Badge(newFolder.Slot, "Plus", RadiantUI_Constants.BUTTON_COLOR, bottom: true);
-        Shapes.Shape(plus, "Plus Icon", new float2(0.18f, 0.18f), new float2(0.82f, 0.82f),
-            plus.AttachSprite(OfficialAssets.Common.Icons.Plus), colorX.White);
-
         var (unread, unreadIcon) = Rows.IconButton(ui, EnvelopeIcon, ToolbarIconWidth, () =>
         {
             bar.UnreadOnly = !bar.UnreadOnly;
@@ -72,6 +62,16 @@ internal static partial class ListLayout
             dialog.sortList = true;
         });
         bar.SearchIcon = searchIcon;
+
+        var (newFolder, _) = Rows.IconButton(ui, FolderIcon, ToolbarIconWidth, () =>
+        {
+            var folder = book.Create(NewFolderName);
+            state.EditingFolderId = folder.Id;   // open its editor so it can be renamed straight away
+            dialog.sortList = true;
+        });
+        var plus = Badge(newFolder.Slot, "Plus", RadiantUI_Constants.BUTTON_COLOR, bottom: true);
+        Shapes.Shape(plus, "Plus Icon", new float2(0.18f, 0.18f), new float2(0.82f, 0.82f),
+            plus.AttachSprite(OfficialAssets.Common.Icons.Plus), colorX.White);
 
         Rows.Spacer(ui);
         SetSearchShown(dialog, state, false);   // hidden by default

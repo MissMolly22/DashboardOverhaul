@@ -23,6 +23,7 @@ internal static class ContactActions
     public static void Add(ContactsDialog dialog)
     {
         NotesPanel.SelectionChanged(dialog);
+        SessionPanel.SelectionChanged(dialog);
         var contact = dialog.SelectedContact;
         string? owner = dialog.Cloud.CurrentUserID;
         var row = dialog._userActionsRoot.Target;

@@ -21,6 +21,9 @@ internal static class DialogPatches
         Patch(harmony, typeof(ContactsDialog), "UpdateSelectedContactUI", postfix: nameof(AfterUpdateSelectedContactUI));
         harmony.Patch(AccessTools.DeclaredMethod(typeof(ContactItem), "Update", [typeof(Contact), typeof(ContactData)]),
             prefix: new HarmonyMethod(typeof(DialogPatches), nameof(BeforeItemUpdate)));
+        Patch(harmony, typeof(SessionItem), "OnSelected", postfix: nameof(AfterSessionSelected));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(SessionItem), "Update", [typeof(SessionInfo), typeof(bool)]),
+            postfix: new HarmonyMethod(typeof(DialogPatches), nameof(AfterSessionUpdate)));
     }
 
     private static void Patch(Harmony harmony, System.Type type, string method, string? prefix = null, string? postfix = null) =>
@@ -50,6 +53,7 @@ internal static class DialogPatches
             ListLayout.Teardown(__instance);
             NotesPanel.Teardown(__instance);
             GearPanel.Teardown(__instance);
+            SessionPanel.Close(__instance);
             ContactLoader.Flush(__instance);
             return;
         }
@@ -90,6 +94,14 @@ internal static class DialogPatches
         });
         return !handled;
     }
+
+    // Clicking a session tile in the middle column. The engine does nothing here; we open the people panel.
+    private static void AfterSessionSelected(SessionItem __instance) =>
+        Guard.Run("opening the people panel", () => SessionPanel.Toggle(__instance));
+
+    // A session tile got fresh details from the cloud; refresh the people panel if it's showing that session.
+    private static void AfterSessionUpdate(SessionItem __instance) =>
+        Guard.Run("refreshing the people panel", () => SessionPanel.SessionUpdated(__instance));
 
     // The engine rebuilds the selected contact's action buttons whenever the selection or that contact changes.
     private static void AfterUpdateSelectedContactUI(ContactsDialog __instance) =>

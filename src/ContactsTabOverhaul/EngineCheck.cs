@@ -70,6 +70,14 @@ internal static class EngineCheck
         // Status data the Inactive folder relies on (SkyFrost.Base, the cloud client library).
         if (AccessTools.Property(typeof(SkyFrost.Base.ContactData), "CurrentStatus") == null) missing.Add("ContactData.CurrentStatus");
         if (AccessTools.Property(typeof(SkyFrost.Base.UserStatus), "OnlineStatus") == null) missing.Add("UserStatus.OnlineStatus");
+        // The people panel: session tiles, and the people each session reports.
+        if (AccessTools.DeclaredMethod(typeof(SessionItem), "OnSelected") == null) missing.Add("SessionItem.OnSelected");
+        if (AccessTools.DeclaredMethod(typeof(SessionItem), "Update", [typeof(SkyFrost.Base.SessionInfo), typeof(bool)]) == null)
+            missing.Add("SessionItem.Update(SessionInfo, bool)");
+        if (AccessTools.DeclaredProperty(typeof(SessionItem), "SessionInfo") == null) missing.Add("SessionItem.SessionInfo");
+        if (AccessTools.Property(typeof(SkyFrost.Base.SessionInfo), "SessionUsers") == null) missing.Add("SessionInfo.SessionUsers");
+        if (AccessTools.DeclaredField(typeof(ContactsDialog), "_sessionsRoot")?.FieldType != typeof(SyncRef<Slot>))
+            missing.Add("ContactsDialog._sessionsRoot");
         // The toolbar's unread count.
         if (AccessTools.Property(typeof(SkyFrost.Base.MessageManager), "TotalUnreadCount") == null) missing.Add("MessageManager.TotalUnreadCount");
         if (AccessTools.DeclaredMethod(typeof(Userspace), "OpenContextMenu", [typeof(Slot), typeof(ContextMenuOptions), typeof(Func<ContextMenu, System.Threading.Tasks.Task>)]) == null)
