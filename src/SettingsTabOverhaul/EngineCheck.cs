@@ -47,6 +47,9 @@ internal static class EngineCheck
             typeof(Dictionary<string, DataFeedItemMappingManager.ItemData>))
             missing.Add("DataFeedItemMappingManager._items");
         Field(typeof(RootCategoryView), "CategoryManager");
+        Field(typeof(RootCategoryView), "ItemsManager");
+        Method(typeof(DataFeedViewBase), "ForceRegenerate", []);
+        if (AccessTools.DeclaredEvent(typeof(DataFeedViewBase), "PathCategoryChanged") == null) missing.Add("DataFeedViewBase.PathCategoryChanged");
         if (AccessTools.DeclaredProperty(typeof(DataFeedItem), "Label")?.SetMethod == null) missing.Add("DataFeedItem.Label");
         Method(typeof(Settings), "GetSettingTypesInCategory", [typeof(string), typeof(List<Type>)]);
         Method(typeof(Settings), "GetCategories", [typeof(List<SettingCategoryInfo>)]);

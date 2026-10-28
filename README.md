@@ -27,6 +27,18 @@ The settings most people change, all on one page, each under its usual heading:
 
 These are the game's own settings, so changing one here changes it everywhere.
 
+**Pin your own settings**
+
+Every setting has a thumbtack next to its ⋮⋮ handle: green if it's on the Basic Settings page, dim if not. Click it
+to add the setting to Basic Settings or take it off. Your list is saved in `%AppData%\SettingsTabOverhaul\basic.json`
+(outside the Resonite folder, so it survives reinstalling); delete that file to go back to the list above.
+
+**Search**
+
+Type in the **Search settings…** box at the right of the header bar to see every setting whose name contains the text,
+from every category, under "Category · Group" headings. A group whose name matches is shown whole. Clear the box to go
+back to the page you were on.
+
 **Advanced Settings** (a folder, collapsed by default)
 
 - Click it to show or hide every original category (Audio, Controls, Devices, … Misc) underneath it. Clicking it

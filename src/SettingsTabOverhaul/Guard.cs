@@ -32,5 +32,7 @@ internal static class Guard
                           "The normal Settings screen comes back the next time it reloads. Details: " + ex);
         // Categories folded into a collapsed Advanced folder would otherwise stay hidden until the screen is rebuilt.
         AdvancedFolder.ShowEverything();
+        SearchBox.RemoveAll();
+        PinButtons.RemoveAll();
     }
 }

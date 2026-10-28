@@ -14,6 +14,11 @@ internal static class Layout
     public const string BasicKey = "SettingsTabOverhaul.Basic";
     public const string AdvancedKey = "SettingsTabOverhaul.Advanced";
 
+    // The search results page is [SearchKey, QueryPrefix + text]. It has no button; the search box opens it.
+    public const string SearchKey = "SettingsTabOverhaul.Search";
+    public const string QueryPrefix = "q:";
+    public const string SearchLabel = "Search";
+
     public const string BasicLabel = "Basic Settings";
     public const string AdvancedLabel = "Advanced Settings";
 

@@ -62,8 +62,8 @@ internal static class FeedPatches
 
     private static bool RewriteListenerPath(ref IReadOnlyList<string> path)
     {
-        if (Guard.Disabled || path == null || path.Count == 0 || !Layout.IsOurs(path[0])) return true;
-        if (path.Count == 1) return false;
+        if (Guard.Disabled || path == null || path.Count == 0 || !(Layout.IsOurs(path[0]) || path[0] == Layout.SearchKey)) return true;
+        if (SettingsFeed.IsOwnPage(path)) return false;
         path = SettingsFeed.RealPath(path);
         return true;
     }
@@ -94,20 +94,26 @@ internal static class FeedPatches
         return !handled;
     }
 
-    // A button or row was made or refreshed. If it's a Settings category button, fold it to match the folder, make it
-    // short enough for the whole list to fit, and let hovering it fill the More Information panel. Hooked on the
-    // view's virtual FeedItemAdded/FeedItemUpdated rather than DataFeedItemMappingManager.AddItem, a one-line wrapper
-    // the JIT can inline into its caller, which would skip the patch.
+    // A button or row was made or refreshed. A Settings category button is folded to match the folder, made short
+    // enough for the whole list to fit, and given hover text for the More Information panel (and the screen gets its
+    // search box); a setting row gets its pin button. Hooked on the view's virtual FeedItemAdded/FeedItemUpdated
+    // rather than DataFeedItemMappingManager.AddItem, a one-line wrapper the JIT can inline into its caller, which
+    // would skip the patch.
     private static void AfterItemChanged(RootCategoryView __instance, DataFeedItem item)
     {
-        if (Guard.Disabled || !RootCategoryView.IsRootItem(item)) return;
+        if (Guard.Disabled || item == null || __instance.Feed.Target is not SettingsDataFeed) return;
+        var view = __instance;
+        if (!RootCategoryView.IsRootItem(item))
+        {
+            Guard.Run("adding a pin button", () => PinButtons.Attach(view, item));
+            return;
+        }
         Guard.Run("folding the Advanced categories", () =>
         {
-            var view = __instance;
-            if (view.Feed.Target is not SettingsDataFeed) return;
             AdvancedFolder.Apply(view);
             CategoryRows.Apply(view);
             CategoryHover.Apply(view);
+            SearchBox.Ensure(view);
             LayoutLog.Once(view);
         });
     }
