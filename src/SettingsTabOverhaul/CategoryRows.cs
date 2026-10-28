@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using FrooxEngine;
 using FrooxEngine.UIX;
+using ResoniteModLoader;
 
 namespace SettingsTabOverhaul;
 
@@ -17,37 +19,51 @@ internal static class CategoryRows
 {
     public static void Apply(RootCategoryView view)
     {
-        var height = SettingsTabOverhaul.Config?.GetValue(SettingsTabOverhaul.CategoryRowHeight) ?? 0f;
+        var height = SettingsTabOverhaul.Config?.GetValue(SettingsTabOverhaul.CategoryRowHeight) ?? DefaultHeight;
         if (height <= 0f) return;
+        var changed = new List<string>();
         foreach (var data in view.CategoryManager._items.Values)
         {
             if (data.item is not DataFeedCategory || !data.item.IsRootItem || data.root == null || data.root.IsDestroyed) continue;
+            var any = false;
             foreach (var element in data.root.GetComponentsInChildren<LayoutElement>())
             {
-                Shrink(data.root, element.PreferredHeight, height);
-                Shrink(data.root, element.MinHeight, height);
+                any |= Shrink(data.root, element.PreferredHeight, height);
+                any |= Shrink(data.root, element.MinHeight, height);
             }
+            if (any) changed.Add(data.item.ItemKey);
         }
+        if (changed.Count > 0) ResoniteMod.Msg($"Category buttons set to height {height}: " + string.Join(", ", changed));
     }
 
-    // Values are written only when they differ, since every write fires events.
-    private static void Shrink(Slot button, Sync<float> field, float height)
+    public const float DefaultHeight = 52f;
+
+    // Values are written only when they differ, since every write fires events. The drive chain is looked for by its
+    // references rather than field.IsDriven: on a button that was just built the drive isn't hooked up yet, so
+    // IsDriven is still false and a direct write is overwritten a frame later (seen in-game).
+    // True if anything was changed.
+    private static bool Shrink(Slot button, Sync<float> field, float height)
     {
-        if (!field.IsDriven)
-        {
-            if (field.Value > height) field.Value = height;
-            return;
-        }
+        var driven = false;
+        var changed = false;
         foreach (var smooth in button.GetComponentsInChildren<SmoothValue<float>>())
         {
             if (smooth.Value.Target != field) continue;
+            driven = true;
             foreach (var driver in button.GetComponentsInChildren<BooleanValueDriver<float>>())
             {
                 if (driver.TargetField.Target != smooth.TargetValue || driver.FalseValue.Value <= height) continue;
                 var scale = height / driver.FalseValue.Value;
                 driver.TrueValue.Value *= scale;
                 driver.FalseValue.Value = height;
+                changed = true;
             }
         }
+        if (!driven && !field.IsDriven && field.Value > height)
+        {
+            field.Value = height;
+            changed = true;
+        }
+        return changed;
     }
 }

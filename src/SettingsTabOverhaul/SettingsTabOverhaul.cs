@@ -20,7 +20,7 @@ public class SettingsTabOverhaul : ResoniteMod
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<float> CategoryRowHeight = new("category_row_height",
         "Height of the category buttons on the left (the game uses 64). Lower it if the last categories are hidden under the dash's bottom bar; 0 leaves them alone. Applies the next time the Settings screen rebuilds.",
-        () => 52f);
+        () => CategoryRows.DefaultHeight);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> LogBasicItems = new("log_basic_items",
