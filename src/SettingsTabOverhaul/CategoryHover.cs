@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Linq;
 using Elements.Core;
 using FrooxEngine;
 using FrooxEngine.UIX;
+using ResoniteModLoader;
 
 namespace SettingsTabOverhaul;
 
@@ -13,6 +15,10 @@ namespace SettingsTabOverhaul;
 // This gives every category button the same pair, filled from the button's item: its label and the description
 // SettingsFeed wrote for it (the list of groups inside). The buttons are rebuilt with the feed and never saved, so
 // the added components go with them.
+//
+// Only buttons that are showing get the pair. Added to a button while it was folded away in the Advanced folder, the
+// hover never fired once the folder opened (only Basic, Advanced and ResoniteModLoader worked in-game), so folded
+// buttons are done when the folder opens (AdvancedFolder.TryToggle).
 internal static class CategoryHover
 {
     public const string NameVariable = "Settings/ActiveSettingName";
@@ -24,15 +30,25 @@ internal static class CategoryHover
     public static void Apply(RootCategoryView view)
     {
         Done.RemoveWhere(s => s.IsDestroyed);
+        var added = new List<string>();
         foreach (var data in view.CategoryManager._items.Values)
         {
             var item = data.item;
             var root = data.root;
-            if (item is not DataFeedCategory || !item.IsRootItem || root == null || root.IsDestroyed || !Done.Add(root)) continue;
-            if (string.IsNullOrEmpty(item.Description.content)) continue;
+            if (item is not DataFeedCategory || !item.IsRootItem || root == null || root.IsDestroyed) continue;
+            if (!root.IsActive || Done.Contains(root)) continue;
+            // A category added after the screen was built (Settings.SettingCategoryAdded) skips SettingsFeed, so it
+            // may still have no description.
+            var description = item.Description;
+            if (string.IsNullOrEmpty(description.content) && SettingsFeed.Contents(view, item.ItemKey) is string contents)
+                description = contents;
+            if (string.IsNullOrEmpty(description.content)) continue;
+            Done.Add(root);
             Add(root, NameVariable, PlainLabel(item));
-            Add(root, DescriptionVariable, item.Description);
+            Add(root, DescriptionVariable, description);
+            added.Add(item.ItemKey);
         }
+        if (added.Count > 0) ResoniteMod.Msg("Hover information added to: " + string.Join(", ", added));
     }
 
     private static void Add(Slot button, string variable, LocaleString value)

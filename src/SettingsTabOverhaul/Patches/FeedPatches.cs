@@ -94,8 +94,8 @@ internal static class FeedPatches
         return !handled;
     }
 
-    // A button or row was made or refreshed. If it's a Settings category button, fold it to match the folder and let
-    // hovering it fill the More Information panel.
+    // A button or row was made or refreshed. If it's a Settings category button, fold it to match the folder, make it
+    // short enough for the whole list to fit, and let hovering it fill the More Information panel.
     private static void AfterItemChanged(DataFeedItemMappingManager __instance)
     {
         if (Guard.Disabled) return;
@@ -104,6 +104,7 @@ internal static class FeedPatches
             if (__instance.FindNearestParent<RootCategoryView>() is not RootCategoryView view) return;
             if (view.Feed.Target is not SettingsDataFeed || view.CategoryManager != __instance) return;
             AdvancedFolder.Apply(view);
+            CategoryRows.Apply(view);
             CategoryHover.Apply(view);
             LayoutLog.Once(view);
         });

@@ -42,10 +42,11 @@ Works alongside MonkeyLoader's settings category (it goes in the Advanced folder
 
 ## Settings
 
-Change these in the RML mod settings or in `rml_config/SettingsTabOverhaul.json`. Both are for troubleshooting.
+Change these in the RML mod settings or in `rml_config/SettingsTabOverhaul.json`.
 
 | Setting | Default | What it does |
 |---|---|---|
+| `category_row_height` | 52 | Height of the category buttons on the left (the game uses 64), so the whole list fits above the dash's bottom bar. Lower it if you have extra mod categories and the last ones are hidden; 0 leaves the buttons alone. |
 | `log_basic_items` | false | Debug: log every item the Basic Settings page is built from (keys, paths and groups). |
 | `log_layout` | false | Debug: log the Settings screen's slots and components once, shortly after it first opens. |
 
