@@ -22,11 +22,15 @@ public class WorldsTabOverhaul : ResoniteMod
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> Enabled = new("enabled",
+        "Turn the whole mod on or off. Off puts the normal Worlds tab back straight away.", () => true);
+
+    [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<bool> ShowTags = new("show_tags",
         "Show the Public and Published tags on your worlds' thumbnails.", () => true);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> OnlyMyWorlds = new("only_my_worlds",
-        "Only tag worlds in the My Created Worlds list. Turn off to also tag your own worlds in every other world list.",
+        "Only tag your worlds in the My Created Worlds list. Turn off to also tag them in every other world list.",
         () => true);
 
     [AutoRegisterConfigKey]
@@ -35,11 +39,13 @@ public class WorldsTabOverhaul : ResoniteMod
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> ReorganizeSidebar = new("reorganize_sidebar",
-        "Regroup the Worlds tab's left-hand list into folders (applies the next time Resonite starts).", () => true);
+        "Regroup the Worlds tab's left-hand list into folders, with Popular Worlds, Favorite Worlds and Custom Search.",
+        () => true);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> SearchBarAtBottom = new("search_bar_at_bottom",
-        "Put the search bar and page buttons below the world list. Turning it off moves them back above it.", () => true);
+        "Put the search bar and page buttons below the world list (needs reorganize_sidebar). Off moves them back above.",
+        () => true);
 
     internal static ModConfiguration? Config;
 
@@ -61,18 +67,17 @@ public class WorldsTabOverhaul : ResoniteMod
             postfix: new HarmonyMethod(typeof(Thumbnails), nameof(Thumbnails.AfterUpdateInfo)));
         harmony.Patch(AccessTools.DeclaredMethod(typeof(LegacyWorldListManager), "OnChanges"),
             prefix: new HarmonyMethod(typeof(FavoritesFeed), nameof(FavoritesFeed.BeforeOnChanges)));
-        if (Get(ReorganizeSidebar))
-        {
-            harmony.Patch(AccessTools.DeclaredMethod(typeof(WorldFilterFacetPreset), "Build"),
-                postfix: new HarmonyMethod(typeof(Sidebar), nameof(Sidebar.AfterBuild)));
-            harmony.Patch(AccessTools.DeclaredMethod(typeof(FacetPreset), "OnLoading"),
-                postfix: new HarmonyMethod(typeof(Sidebar), nameof(Sidebar.AfterLoading)));
-            harmony.Patch(AccessTools.DeclaredMethod(typeof(LocaleResource), "Format"),
-                postfix: new HarmonyMethod(typeof(Labels), nameof(Labels.AfterFormat)));
-        }
+        // Always patched; each patch checks the settings when it runs, so they can be changed while the game is open.
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(WorldFilterFacetPreset), "Build"),
+            postfix: new HarmonyMethod(typeof(Sidebar), nameof(Sidebar.AfterBuild)));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(FacetPreset), "OnLoading"),
+            postfix: new HarmonyMethod(typeof(Sidebar), nameof(Sidebar.AfterLoading)));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(LocaleResource), "Format"),
+            postfix: new HarmonyMethod(typeof(Labels), nameof(Labels.AfterFormat)));
         harmony.Patch(AccessTools.DeclaredMethod(typeof(LegacyWorldDetail), "UpdateSelected"),
             postfix: new HarmonyMethod(typeof(DetailButtons), nameof(DetailButtons.AfterUpdateSelected)));
         FavoritesFeed.Init();
+        if (Config != null) Config.OnThisConfigurationChanged += change => ModState.OnSettingChanged(change.Key);
         Msg("Patched the Worlds tab.");
     }
 }

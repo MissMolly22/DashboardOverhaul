@@ -24,6 +24,7 @@ internal static class EngineCheck
         (typeof(LegacyWorldListManager), "_parametersChanged", typeof(bool)),
         (typeof(LegacyWorldListManager), "SkipItems", typeof(Sync<int>)),
         (typeof(LegacyWorldListManager), "SearchTerm", typeof(Sync<string>)),
+        (typeof(LegacyWorldListManager), "ByOwner", typeof(Sync<string>)),
         (typeof(AxisMultiViewportPanner), "ViewportIndex", typeof(Sync<int>)),
         (typeof(LegacyWorldDetail), "_leftDetailsRoot", typeof(SyncRef<Slot>)),
         (typeof(LegacyWorldDetail), "_selectedItem", typeof(object)),

@@ -30,8 +30,34 @@ internal static class Thumbnails
     // the tags and heart in step with the record without polling.
     public static void AfterUpdateInfo(LegacyWorldThumbnailItem __instance, Record record)
     {
-        if (__instance.World != Userspace.UserspaceWorld) return;
+        if (__instance.World != Userspace.UserspaceWorld || !ModState.Active) return;
         Guard.Run("a world thumbnail", () => Update(__instance, record));
+    }
+
+    // Re-runs the update on every thumbnail in the dash, after a setting changes or the mod is switched back on.
+    public static void RefreshAll()
+    {
+        if (!ModState.Active) return;
+        foreach (var item in ModState.InDash<LegacyWorldThumbnailItem>()) Update(item, item.CachedRecord);
+    }
+
+    // Takes the tags, hearts and person icon back off every thumbnail in the dash.
+    public static void RemoveAll()
+    {
+        foreach (var item in ModState.InDash<LegacyWorldThumbnailItem>())
+        {
+            var subHeader = item._detailRoot.Target?.Slot.Parent;
+            subHeader?.FindChild(PublicSlotName)?.Destroy();
+            subHeader?.Parent?.FindChild(PublishedSlotName)?.Destroy();
+            subHeader?.Parent?.FindChild(HeartSlotName)?.Destroy();
+
+            var counter = item._counterText.Target;
+            string content = counter?.Content.Value ?? "";
+            string restored = content
+                .Replace("<sprite name=" + GreenBustSprite + ">", EngineIcon)
+                .Replace("<sprite name=" + BustSprite + ">", EngineIcon);
+            if (counter != null && restored != content) counter.Content.Value = restored;
+        }
     }
 
     private static void Update(LegacyWorldThumbnailItem item, Record? record)
@@ -62,8 +88,10 @@ internal static class Thumbnails
         });
 
         // A world that stops being public keeps its heart while it's a favourite, so it can still be removed.
+        // Favourites belong to an account, so there are no hearts while logged out.
         bool favourite = valid && Favorites.Contains(item.Engine, record!);
-        bool heart = valid && WorldsTabOverhaul.Get(WorldsTabOverhaul.ShowHearts) && (record!.IsPublic || favourite);
+        bool heart = valid && WorldsTabOverhaul.Get(WorldsTabOverhaul.ShowHearts) && Favorites.Available(item.Engine)
+                     && (record!.IsPublic || favourite);
         var heartSlot = SetPart(content, HeartSlotName, heart, slot => BuildHeart(item, slot));
         if (heart) SetHeartColor(heartSlot!, favourite);
 
@@ -73,6 +101,7 @@ internal static class Thumbnails
     // The engine's user counter uses the Contacts tab's envelope icon; swap it for a green person bust. Sprites in
     // text ignore colour tags, so the mod carries a green copy of Resonite's white bust (Assets/GreenBust.png) and
     // imports it into the local asset database; the white bust is shown until that import has finished.
+    private const string EngineIcon = "<sprite name=people>";
     private const string BustSprite = "wto_bust";
     private const string GreenBustSprite = "wto_bust_green";
     private static readonly Uri Bust = new("resdb:///071d97ffadf6446178ee309f8f1f8993625e4fc587c97e112e21cb0ea35fae4b.png");
@@ -85,9 +114,9 @@ internal static class Thumbnails
         var counter = item._counterText.Target;
         if (counter == null) return;
         string content = counter.Content.Value ?? "";
-        const string engineIcon = "<sprite name=people>";
+
         string whiteIcon = "<sprite name=" + BustSprite + ">";
-        if (!content.Contains(engineIcon) && !content.Contains(whiteIcon)) return;
+        if (!content.Contains(EngineIcon) && !content.Contains(whiteIcon)) return;
 
         _greenBust ??= ImportGreenBust(item.Engine);
         var green = _greenBust is { IsCompletedSuccessfully: true } done ? done.Result : null;
@@ -103,7 +132,7 @@ internal static class Thumbnails
         }
 
         string icon = green != null ? "<sprite name=" + GreenBustSprite + ">" : whiteIcon;
-        string updated = content.Replace(engineIcon, icon).Replace(whiteIcon, icon);
+        string updated = content.Replace(EngineIcon, icon).Replace(whiteIcon, icon);
         if (updated != content) counter.Content.Value = updated;
     }
 
@@ -157,12 +186,25 @@ internal static class Thumbnails
         return part;
     }
 
+    // Tags go on your worlds only: ones you own, or ones of a group you can edit (manage) worlds for. The "own worlds"
+    // list filter alone isn't enough: the Group Worlds list sets it too, and lists every world of your groups.
+    // With only_my_worlds, they're also limited to the My Created Worlds list.
     private static bool TagsInScope(LegacyWorldThumbnailItem item, Record record)
     {
-        if (!WorldsTabOverhaul.Get(WorldsTabOverhaul.Enabled)) return false;
-        if (WorldsTabOverhaul.Get(WorldsTabOverhaul.OnlyMyWorlds))
-            return item.Slot.GetComponentInParents<LegacyWorldListManager>()?.OwnWorlds.Value == true;
-        return record.OwnerId == item.Cloud.CurrentUserID;
+        if (!WorldsTabOverhaul.Get(WorldsTabOverhaul.ShowTags)) return false;
+        if (!IsYours(item, record)) return false;
+        if (!WorldsTabOverhaul.Get(WorldsTabOverhaul.OnlyMyWorlds)) return true;
+        var manager = item.Slot.GetComponentInParents<LegacyWorldListManager>();
+        // My Created Worlds is the own-worlds list filtered to you as owner; Group Worlds has no owner filter.
+        return manager != null && manager.OwnWorlds.Value && !string.IsNullOrEmpty(manager.ByOwner.Value);
+    }
+
+    private static bool IsYours(LegacyWorldThumbnailItem item, Record record)
+    {
+        string? ownerId = record.OwnerId;
+        if (string.IsNullOrEmpty(ownerId)) return false;
+        if (ownerId == item.Cloud.CurrentUserID) return true;
+        return IdUtil.GetOwnerType(ownerId) == OwnerType.Group && item.Engine.RecordManager.CanModify(ownerId);
     }
 
     // Styled like the thumbnail's own labels (rounded button sprite, the world icon font).
@@ -203,7 +245,7 @@ internal static class Thumbnails
 
         var button = slot.AttachComponent<Button>();
         ButtonTint.UseBaseColor(button, HeartBackdrop);
-        button.LocalPressed += (_, _) => Guard.Run("the favourite heart", () =>
+        button.LocalPressed += (_, _) => Guard.Try("favouriting a world", () =>
         {
             // The tile is reused for other worlds, so read its current record at press time.
             var record = item.CachedRecord;

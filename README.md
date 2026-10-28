@@ -59,11 +59,15 @@ or in `rml_config/WorldsTabOverhaul.json`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `enabled` | true | Show the Public and Published tags on your worlds. |
-| `only_my_worlds` | true | Only tag worlds in My Created Worlds. Off: tag your own worlds in every list. |
+| `enabled` | true | The whole mod. Off puts the normal Worlds tab back straight away. |
+| `show_tags` | true | Show the Public and Published tags on your worlds. |
+| `only_my_worlds` | true | Only tag your worlds in My Created Worlds. Off: tag them in every list. |
 | `show_hearts` | true | Show the favourite heart on thumbnails. |
-| `reorganize_sidebar` | true | Use the rearranged category list. Applies at the next start. |
-| `search_bar_at_bottom` | true | Search bar and page buttons below the list. Turning it off moves them back above. |
+| `reorganize_sidebar` | true | Use the rearranged category list (Popular Worlds, Favorite Worlds and the folders). |
+| `search_bar_at_bottom` | true | Search bar and page buttons below the list (needs `reorganize_sidebar`). Off moves them back above. |
+
+Every setting takes effect straight away; no restart needed. "Your worlds" means worlds you own, plus worlds of
+groups you can manage; other people's worlds in the Group Worlds list aren't tagged.
 
 ## How it changes the dash
 

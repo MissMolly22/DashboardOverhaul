@@ -27,8 +27,29 @@ internal static class FavoritesFeed
     public static void BeforeOnChanges(LegacyWorldListManager __instance)
     {
         if (__instance.World != Userspace.UserspaceWorld) return;
+        if (!ModState.Active)
+        {
+            if (!Guard.Disabled) Release(__instance);
+            return;
+        }
         Guard.Run("the Favorite Worlds list", () => Update(__instance));
         Guard.Run("scrolling the world list", () => ScrollToTopOnNewPage(__instance));
+    }
+
+    // Hands every world list back its own local-worlds list (when the mod is switched off or trips its guard).
+    public static void ReleaseAll()
+    {
+        Managers.RemoveWhere(m => m.IsRemoved);
+        foreach (var manager in Managers) Release(manager);
+    }
+
+    private static void Release(LegacyWorldListManager manager)
+    {
+        if (manager.IsRemoved || manager._localWorlds is not FavoriteList) return;
+        manager._localWorlds = null!;
+        manager._worldsDirty = true;
+        manager._parametersChanged = true;
+        manager.MarkChangeDirty();
     }
 
     // The engine keeps the scroll position when the page (or the search) changes, so a new page opens part-way down,

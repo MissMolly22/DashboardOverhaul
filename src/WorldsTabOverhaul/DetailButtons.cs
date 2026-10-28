@@ -20,8 +20,26 @@ internal static class DetailButtons
 
     public static void AfterUpdateSelected(LegacyWorldDetail __instance)
     {
-        if (__instance.World != Userspace.UserspaceWorld) return;
+        if (__instance.World != Userspace.UserspaceWorld || !ModState.Active) return;
         Guard.Run("the world window buttons", () => AddButtons(__instance));
+    }
+
+    // Adds the buttons to every open world window (after the mod is switched back on).
+    public static void RefreshAll()
+    {
+        if (!ModState.Active) return;
+        foreach (var detail in ModState.InDash<LegacyWorldDetail>()) AddButtons(detail);
+    }
+
+    // Takes the buttons back out of every open world window.
+    public static void RemoveAll()
+    {
+        foreach (var detail in ModState.InDash<LegacyWorldDetail>())
+        {
+            var grid = detail._leftDetailsRoot.Target?.GetComponentInChildren<GridLayout>()?.Slot;
+            grid?.FindChild(FavoriteSlotName)?.Destroy();
+            grid?.FindChild(HomeSlotName)?.Destroy();
+        }
     }
 
     private static void AddButtons(LegacyWorldDetail detail)
@@ -29,6 +47,8 @@ internal static class DetailButtons
         // Only when the world itself is selected (not one of its sessions), like the engine's world actions.
         if (detail._selectedItem is not Record record || record.IsDeleted) return;
         if (record.OwnerId == null || record.OwnerId.StartsWith("M-", StringComparison.Ordinal)) return;   // machine-local
+        // Both buttons change things on your account, so they only appear while you're logged in.
+        if (!Favorites.Available(detail.Engine)) return;
         var grid = detail._leftDetailsRoot.Target?.GetComponentInChildren<GridLayout>()?.Slot;
         if (grid == null || grid.FindChild(FavoriteSlotName) != null) return;
 
@@ -37,7 +57,7 @@ internal static class DetailButtons
 
         var favorite = ui.Button((LocaleString)FavoriteLabel(detail, record));
         favorite.Slot.Name = FavoriteSlotName;
-        favorite.LocalPressed += (_, _) => Guard.Run("the Favorite Worlds button", () =>
+        favorite.LocalPressed += (_, _) => Guard.Try("favouriting a world", () =>
         {
             Favorites.Toggle(detail.Engine, record);
             favorite.LabelText = FavoriteLabel(detail, record);
@@ -46,7 +66,7 @@ internal static class DetailButtons
         var home = ui.Button((LocaleString)HomeLabel(detail, record));
         home.Slot.Name = HomeSlotName;
         bool armed = false;
-        home.LocalPressed += (_, _) => Guard.Run("the Set as Cloud Home button", () =>
+        home.LocalPressed += (_, _) => Guard.Try("setting your Cloud Home", () =>
         {
             if (IsHome(detail, record)) return;
             if (!armed)

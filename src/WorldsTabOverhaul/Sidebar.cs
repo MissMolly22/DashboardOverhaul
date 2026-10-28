@@ -54,6 +54,7 @@ internal static class Sidebar
         public readonly GridContainer? Grid = FindGrid(preset);
         public readonly List<Folder> Folders = [];
         public readonly List<Action> Refreshers = [];
+        public bool LayoutDone;
     }
 
     private sealed class Folder(string name, Text arrow)
@@ -91,7 +92,7 @@ internal static class Sidebar
 
     private static void Schedule(WorldFilterFacetPreset preset)
     {
-        if (Guard.Disabled || preset.World != Userspace.UserspaceWorld) return;
+        if (!ModState.SidebarActive || preset.World != Userspace.UserspaceWorld) return;
         // Wait for loading (and any version upgrade rebuild) to finish; Apply skips facets it has already done.
         preset.RunInUpdates(3, () => Guard.Run("building the Worlds list", () => Apply(preset)));
     }
@@ -105,11 +106,33 @@ internal static class Sidebar
         return States.Count == 1 && States[0].FavoritesMode.Value.Value;
     }
 
+    // The Custom Search covers sit on the engine's footer button, outside the overlay, so they're tracked separately.
+    private static readonly List<Slot> Covers = [];
+
+    // Takes out every overlay and cover, and puts the search bar back above the list if the mod had moved it.
     public static void RemoveAll()
     {
         foreach (var state in States)
+        {
             if (!state.Overlay.IsRemoved) state.Overlay.Destroy();
+            if (state.Grid != null && !state.Grid.IsRemoved) GridLayoutTweaks.Apply(state.Grid, wantBottom: false);
+        }
         States.Clear();
+        foreach (var cover in Covers)
+            if (!cover.IsRemoved) cover.Destroy();
+        Covers.Clear();
+    }
+
+    // Builds the sidebar on every Worlds filter in the dash (used when the mod or the setting is switched back on).
+    public static void ApplyAll()
+    {
+        foreach (var preset in ModState.InDash<WorldFilterFacetPreset>()) Schedule(preset);
+    }
+
+    // The search_bar_at_bottom setting changed: let the next tick move the search row to match.
+    public static void RedoLayout()
+    {
+        foreach (var state in States) state.LayoutDone = false;
     }
 
     private static void Apply(WorldFilterFacetPreset preset)
@@ -181,10 +204,10 @@ internal static class Sidebar
         // The Worlds screen lays out its panels only when the tab is first opened, so keep trying on each tick.
         if (state.Grid != null)
         {
-            bool layoutDone = false;
             state.Refreshers.Add(() =>
             {
-                if (!layoutDone && !state.Grid.IsRemoved) layoutDone = GridLayoutTweaks.Apply(state.Grid);
+                if (!state.LayoutDone && !state.Grid.IsRemoved)
+                    state.LayoutDone = GridLayoutTweaks.Apply(state.Grid, WorldsTabOverhaul.Get(WorldsTabOverhaul.SearchBarAtBottom));
             });
         }
     }
@@ -350,6 +373,7 @@ internal static class Sidebar
         if (custom == null || custom.Slot.FindChild(OverlayName) != null) return;
 
         var cover = custom.Slot.AddSlot(OverlayName, persistent: false);
+        Covers.Add(cover);
         cover.OrderOffset = long.MaxValue / 2;
         cover.AttachComponent<RectTransform>();
         cover.AttachComponent<IgnoreLayout>();

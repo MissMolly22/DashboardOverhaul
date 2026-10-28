@@ -57,6 +57,13 @@ internal static class Favorites
         Changed?.Invoke();
     }
 
+    // Favourites belong to an account; there's nothing to show or change while logged out.
+    public static bool Available(Engine engine)
+    {
+        EnsureLoaded(engine);
+        return _userId != null;
+    }
+
     public static bool Contains(Engine engine, Record record)
     {
         EnsureLoaded(engine);
@@ -67,7 +74,12 @@ internal static class Favorites
     public static bool Toggle(Engine engine, Record record)
     {
         EnsureLoaded(engine);
-        if (_userId == null) return false;
+        if (_userId == null)
+        {
+            ResoniteMod.Warn("Log in to favourite worlds; favourites are saved per account.");
+            return false;
+        }
+        if (string.IsNullOrEmpty(record.OwnerId) || string.IsNullOrEmpty(record.RecordId)) return Contains(engine, record);
         string key = Key(record.OwnerId, record.RecordId);
         bool added;
         if (Entries.Remove(key))
@@ -109,7 +121,7 @@ internal static class Favorites
             if (Records.ContainsKey(key) || !Fetching.Add(key)) continue;
             engine.RecordManager.FetchRecord(entry.OwnerId, entry.RecordId, TimeSpan.FromHours(12)).ContinueWith(task =>
             {
-                Userspace.UserspaceWorld?.RunSynchronously(() => Guard.Run("loading a favourite world", () =>
+                Userspace.UserspaceWorld?.RunSynchronously(() => Guard.Try("loading a favourite world", () =>
                 {
                     Fetching.Remove(key);
                     if (userId != _userId || !Entries.ContainsKey(key)) return;

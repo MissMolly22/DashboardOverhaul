@@ -15,7 +15,7 @@ internal static class GridLayoutTweaks
     // Returns false while the Worlds screen hasn't laid out its panels yet (that only happens the first time the tab is
     // opened, which can be minutes after the dash loads), so the caller tries again later; true once it's handled.
     // It runs once per session: the moved layout isn't reliably kept in the saved dash.
-    public static bool Apply(GridContainer grid)
+    public static bool Apply(GridContainer grid, bool wantBottom)
     {
         if (!grid.IsReady || !grid.HasLastCalculatedData) return false;
         var facetsRoot = grid.FacetsRoot.Target;
@@ -31,7 +31,6 @@ internal static class GridLayoutTweaks
         if (S.y != P.y || S.height != P.height) return true;   // not one search row
 
         // IntRect Y grows upwards (it's computed from the canvas offsets).
-        bool wantBottom = WorldsTabOverhaul.Get(WorldsTabOverhaul.SearchBarAtBottom);
         bool isAbove = S.y == L.y + L.height;
         bool isBelow = S.y + S.height == L.y;
         int rowY, listY;

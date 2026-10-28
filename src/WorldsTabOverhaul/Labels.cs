@@ -8,6 +8,6 @@ internal static class Labels
 
     public static void AfterFormat(string key, ref string __result)
     {
-        if (__result != null && key == CustomKey && !Guard.Disabled) __result = "Custom Search";
+        if (__result != null && key == CustomKey && ModState.SidebarActive) __result = "Custom Search";
     }
 }
