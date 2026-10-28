@@ -23,8 +23,8 @@ internal static class FeedPatches
         Patch(harmony, typeof(DataFeedViewBase), "OpenSubCategory", [typeof(IEnumerable<string>)], prefix: nameof(BeforeOpenSubCategory));
         Patch(harmony, typeof(SetDataFeedCategory), "Pressed", [typeof(IButton), typeof(ButtonEventData)],
             prefix: nameof(BeforeCategoryPressed));
-        Patch(harmony, typeof(DataFeedItemMappingManager), "AddItem", [typeof(DataFeedItem)], postfix: nameof(AfterItemChanged));
-        Patch(harmony, typeof(DataFeedItemMappingManager), "UpdateItem", [typeof(DataFeedItem)], postfix: nameof(AfterItemChanged));
+        Patch(harmony, typeof(RootCategoryView), "FeedItemAdded", [typeof(DataFeedItem)], postfix: nameof(AfterItemChanged));
+        Patch(harmony, typeof(RootCategoryView), "FeedItemUpdated", [typeof(DataFeedItem)], postfix: nameof(AfterItemChanged));
     }
 
     private static void Patch(Harmony harmony, System.Type type, string method, System.Type[] parameters, string? prefix = null, string? postfix = null) =>
@@ -95,14 +95,16 @@ internal static class FeedPatches
     }
 
     // A button or row was made or refreshed. If it's a Settings category button, fold it to match the folder, make it
-    // short enough for the whole list to fit, and let hovering it fill the More Information panel.
-    private static void AfterItemChanged(DataFeedItemMappingManager __instance)
+    // short enough for the whole list to fit, and let hovering it fill the More Information panel. Hooked on the
+    // view's virtual FeedItemAdded/FeedItemUpdated rather than DataFeedItemMappingManager.AddItem, a one-line wrapper
+    // the JIT can inline into its caller, which would skip the patch.
+    private static void AfterItemChanged(RootCategoryView __instance, DataFeedItem item)
     {
-        if (Guard.Disabled) return;
+        if (Guard.Disabled || !RootCategoryView.IsRootItem(item)) return;
         Guard.Run("folding the Advanced categories", () =>
         {
-            if (__instance.FindNearestParent<RootCategoryView>() is not RootCategoryView view) return;
-            if (view.Feed.Target is not SettingsDataFeed || view.CategoryManager != __instance) return;
+            var view = __instance;
+            if (view.Feed.Target is not SettingsDataFeed) return;
             AdvancedFolder.Apply(view);
             CategoryRows.Apply(view);
             CategoryHover.Apply(view);

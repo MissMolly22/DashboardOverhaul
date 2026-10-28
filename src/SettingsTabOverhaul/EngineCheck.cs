@@ -40,7 +40,8 @@ internal static class EngineCheck
         Method(typeof(SetDataFeedCategory), "Pressed", [typeof(IButton), typeof(ButtonEventData)]);
         Field(typeof(SetDataFeedCategory), "View");
         Field(typeof(SetDataFeedCategory), "CategoryPath");
-        Method(typeof(DataFeedItemMappingManager), "AddItem", [typeof(DataFeedItem)]);
+        Method(typeof(RootCategoryView), "FeedItemAdded", [typeof(DataFeedItem)]);
+        Method(typeof(RootCategoryView), "FeedItemUpdated", [typeof(DataFeedItem)]);
         Method(typeof(DataFeedItemMappingManager), "UpdateItem", [typeof(DataFeedItem)]);
         if (AccessTools.DeclaredField(typeof(DataFeedItemMappingManager), "_items")?.FieldType !=
             typeof(Dictionary<string, DataFeedItemMappingManager.ItemData>))

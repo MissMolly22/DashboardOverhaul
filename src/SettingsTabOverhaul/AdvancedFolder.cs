@@ -26,8 +26,6 @@ internal static class AdvancedFolder
         Expanded = !Expanded;
         Apply(root);
         RefreshLabel(root);
-        // The buttons just shown get their hover information now (see CategoryHover).
-        CategoryHover.Apply(root);
         return true;
     }
 

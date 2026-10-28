@@ -42,16 +42,12 @@ internal static class Layout
     // The category a setting type lives in ("Audio", "Devices", ...), from its [SettingCategory].
     public static string? CategoryOf(Type type) => type.GetCustomAttribute<SettingCategoryAttribute>()?.Name;
 
-    // Easter-egg setting types are marked [Category("Hidden")] and never appear on the screen, so they're left out of
-    // the hover lists too.
-    public static bool IsHidden(Type type) => type.GetCustomAttribute<CategoryAttribute>()?.Paths?.Contains("Hidden") == true;
-
-    // The visible setting types in a category, in the engine's order.
+    // The setting types in a category, in the engine's order: the groups its page shows. (Not filtered by
+    // [Category("Hidden")]: every engine setting type has that, to keep it out of the component browser.)
     public static List<Type> TypesIn(string category)
     {
         var types = new List<Type>();
         Settings.GetSettingTypesInCategory(category, types);
-        types.RemoveAll(IsHidden);
         return types;
     }
 }

@@ -15,10 +15,6 @@ namespace SettingsTabOverhaul;
 // This gives every category button the same pair, filled from the button's item: its label and the description
 // SettingsFeed wrote for it (the list of groups inside). The buttons are rebuilt with the feed and never saved, so
 // the added components go with them.
-//
-// Only buttons that are showing get the pair. Added to a button while it was folded away in the Advanced folder, the
-// hover never fired once the folder opened (only Basic, Advanced and ResoniteModLoader worked in-game), so folded
-// buttons are done when the folder opens (AdvancedFolder.TryToggle).
 internal static class CategoryHover
 {
     public const string NameVariable = "Settings/ActiveSettingName";
@@ -36,7 +32,7 @@ internal static class CategoryHover
             var item = data.item;
             var root = data.root;
             if (item is not DataFeedCategory || !item.IsRootItem || root == null || root.IsDestroyed) continue;
-            if (!root.IsActive || Done.Contains(root)) continue;
+            if (Done.Contains(root)) continue;
             // A category added after the screen was built (Settings.SettingCategoryAdded) skips SettingsFeed, so it
             // may still have no description.
             var description = item.Description;
