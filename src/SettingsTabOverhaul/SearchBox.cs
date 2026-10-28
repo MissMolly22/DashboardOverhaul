@@ -8,7 +8,7 @@ using FrooxEngine.UIX;
 
 namespace SettingsTabOverhaul;
 
-// A "Search settings…" box at the right end of the Settings screen's header bar (the strip with the breadcrumbs,
+// A search box ("(Search Settings)" and a text field) at the right end of the Settings screen's header bar (the strip with the breadcrumbs,
 // which is mostly empty). Typing opens the search results page, [Search, "q:text"] (SearchFeed); clearing the box goes
 // back to the page that was open before. Picking a category while searching clears the box.
 //
@@ -25,8 +25,12 @@ internal static class SearchBox
     private static readonly System.Uri MagnifierIcon =
         new("resdb:///8037df4e0c1351d7d5de3763dd831958648d0851f9eca3f45869a81f22a642a6.png");
 
-    private const float IconWidth = 28f;
-    private const float TextSize = 24f;
+    private const float IconWidth = 40f;
+    private const float LabelWidth = 250f;
+    private const float TextSize = 30f;
+
+    private static readonly colorX LabelColor = new(0.62f, 0.66f, 0.73f, 1f);
+    private static readonly colorX FieldColor = new(0.30f, 0.34f, 0.42f, 1f);
 
     private sealed class State
     {
@@ -49,23 +53,33 @@ internal static class SearchBox
         // RectTransform first: IgnoreLayout finds its RectTransform when it's attached, and without one it does
         // nothing, so the bar's layout stretched the box over the breadcrumbs (seen in-game).
         var rect = root.AttachComponent<RectTransform>();
-        rect.AnchorMin.Value = new float2(0.70f, 0.22f);
-        rect.AnchorMax.Value = new float2(0.985f, 0.78f);
+        rect.AnchorMin.Value = new float2(0.50f, 0.12f);
+        rect.AnchorMax.Value = new float2(0.985f, 0.88f);
         root.AttachComponent<IgnoreLayout>();
 
-        // [magnifying glass] [Search settings…        ]
+        // [magnifying glass] (Search Settings) [text field                ]
+        // The icon and label are plain decoration: they don't take clicks or hover.
         var ui = new UIBuilder(root);
         RadiantUI_Constants.SetupEditorStyle(ui);
-        ui.HorizontalLayout(8f, 0f, Alignment.MiddleLeft).ForceExpandWidth.Value = false;
-        ui.Style.MinWidth = ui.Style.PreferredWidth = IconWidth;
+        ui.HorizontalLayout(10f, 0f, Alignment.MiddleLeft).ForceExpandWidth.Value = false;
         ui.Style.FlexibleWidth = -1f;
-        ui.Image(MagnifierIcon).PreserveAspect.Value = true;
+        ui.Style.MinWidth = ui.Style.PreferredWidth = IconWidth;
+        var icon = ui.Image(MagnifierIcon);
+        icon.PreserveAspect.Value = true;
+        icon.InteractionTarget.Value = false;
+        ui.Style.MinWidth = ui.Style.PreferredWidth = LabelWidth;
+        var label = ui.Text("(Search Settings)", bestFit: false, alignment: Alignment.MiddleLeft, parseRTF: false);
+        label.Size.Value = TextSize;
+        label.Color.Value = LabelColor;
         ui.Style.MinWidth = ui.Style.PreferredWidth = -1f;
         ui.Style.FlexibleWidth = 1f;
         var field = ui.TextField(parseRTF: false);
-        field.Text.NullContent.Value = "<i><alpha=#88>Search settings…</i>";
         field.Text.HorizontalAlign.Value = TextHorizontalAlignment.Left;
         field.Text.AutoSizeMax.Value = TextSize;
+        field.Text.Color.Value = colorX.White;
+        // The editor style's field is nearly the colour of the bar behind it. Set through the button's colour
+        // drivers, since the button drives the background's tint (normal / hover / pressed).
+        field.Slot.GetComponent<Button>()?.SetColors(FieldColor);
 
         var state = new State { Root = root, Text = field.Text };
         States.AddOrUpdate(view, state);

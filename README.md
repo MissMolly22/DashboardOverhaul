@@ -35,7 +35,7 @@ to add the setting to Basic Settings or take it off. Your list is saved in `%App
 
 **Search**
 
-Type in the **Search settings…** box at the right of the header bar to see every setting whose name contains the text,
+Type in the search box (the magnifying glass and **(Search Settings)** at the right of the header bar) to see every setting whose name contains the text,
 from every category, under "Category · Group" headings. A group whose name matches is shown whole. Clear the box to go
 back to the page you were on.
 
