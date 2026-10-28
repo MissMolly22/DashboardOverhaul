@@ -44,7 +44,7 @@ internal static class CategoryHover
             Add(root, DescriptionVariable, description);
             added.Add(item.ItemKey);
         }
-        if (added.Count > 0) ResoniteMod.Msg("Hover information added to: " + string.Join(", ", added));
+        if (added.Count > 0) ResoniteMod.Debug("Hover information added to: " + string.Join(", ", added));
     }
 
     private static void Add(Slot button, string variable, LocaleString value)

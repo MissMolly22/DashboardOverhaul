@@ -43,7 +43,7 @@ internal static class CategoryRows
             Scale(button, scale);
             changed.Add(data.item.ItemKey);
         }
-        if (changed.Count > 0) ResoniteMod.Msg($"Category buttons scaled to height {height}: " + string.Join(", ", changed));
+        if (changed.Count > 0) ResoniteMod.Debug($"Category buttons scaled to height {height}: " + string.Join(", ", changed));
     }
 
     private static void Scale(Slot button, float scale)

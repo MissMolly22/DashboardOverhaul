@@ -3,6 +3,8 @@
 A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) mod that reorganizes Resonite's
 Settings screen into **Basic Settings** and a collapsible **Advanced Settings** folder.
 
+![The Settings screen with Basic Settings open and the Advanced Settings folder expanded](docs/settings.jpg)
+
 > **Note:** this is a vibe-coded mod. It was made with [Claude Code](https://claude.com/claude-code), Anthropic's AI
 > coding assistant: I described what I wanted and tested every step in-game, and Claude wrote the code.
 
@@ -31,6 +33,8 @@ These are the game's own settings, so changing one here changes it everywhere.
   doesn't change the page you're on.
 - Hover over a category to see what's inside it in the **More Information** panel. For example, Misc lists OS
   Settings, Debug and Legacy Features.
+- The category buttons are a little shorter than the game's, so the whole list (Basic, Advanced and every category)
+  fits above the dash's bottom bar. Change the size with `category_row_height` (see below).
 
 ## Installation
 
