@@ -3,6 +3,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using FrooxEngine;
 using Elements.Assets;
+using Elements.Core;
 using FrooxEngine.UIX;
 
 namespace SettingsTabOverhaul;
@@ -19,6 +20,13 @@ internal static class SearchBox
 
     // Typing waits this many updates (about a fifth of a second) before searching, so each key doesn't rebuild the page.
     private const int DelayUpdates = 12;
+
+    // Resonite's white magnifying glass (the same one ContactsTabOverhaul's search button uses).
+    private static readonly System.Uri MagnifierIcon =
+        new("resdb:///8037df4e0c1351d7d5de3763dd831958648d0851f9eca3f45869a81f22a642a6.png");
+
+    private const float IconWidth = 28f;
+    private const float TextSize = 24f;
 
     private sealed class State
     {
@@ -38,16 +46,26 @@ internal static class SearchBox
         if (bar == null) return;
 
         var root = bar.AddSlot(Name, persistent: false);
-        root.AttachComponent<IgnoreLayout>();
+        // RectTransform first: IgnoreLayout finds its RectTransform when it's attached, and without one it does
+        // nothing, so the bar's layout stretched the box over the breadcrumbs (seen in-game).
         var rect = root.AttachComponent<RectTransform>();
-        rect.AnchorMin.Value = new Elements.Core.float2(0.64f, 0.14f);
-        rect.AnchorMax.Value = new Elements.Core.float2(0.99f, 0.86f);
+        rect.AnchorMin.Value = new float2(0.70f, 0.22f);
+        rect.AnchorMax.Value = new float2(0.985f, 0.78f);
+        root.AttachComponent<IgnoreLayout>();
 
+        // [magnifying glass] [Search settings…        ]
         var ui = new UIBuilder(root);
         RadiantUI_Constants.SetupEditorStyle(ui);
+        ui.HorizontalLayout(8f, 0f, Alignment.MiddleLeft).ForceExpandWidth.Value = false;
+        ui.Style.MinWidth = ui.Style.PreferredWidth = IconWidth;
+        ui.Style.FlexibleWidth = -1f;
+        ui.Image(MagnifierIcon).PreserveAspect.Value = true;
+        ui.Style.MinWidth = ui.Style.PreferredWidth = -1f;
+        ui.Style.FlexibleWidth = 1f;
         var field = ui.TextField(parseRTF: false);
         field.Text.NullContent.Value = "<i><alpha=#88>Search settings…</i>";
         field.Text.HorizontalAlign.Value = TextHorizontalAlignment.Left;
+        field.Text.AutoSizeMax.Value = TextSize;
 
         var state = new State { Root = root, Text = field.Text };
         States.AddOrUpdate(view, state);
