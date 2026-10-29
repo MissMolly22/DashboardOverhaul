@@ -8,6 +8,9 @@ namespace ContactsTabOverhaul.Storage;
 // Fields added in later versions get defaults, so older files load unchanged.
 public sealed class FolderData
 {
+    // The data format version, raised whenever a field is added (the "vN:" notes below). New fields need no
+    // migration, so loading never reads it; it's written so that an older mod loading a newer file can tell, and keep
+    // a copy before its save drops the fields it doesn't know (JsonFolderStore.KeepNewerCopy).
     public const int CurrentVersion = 8;
 
     public int Version { get; set; } = CurrentVersion;

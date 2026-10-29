@@ -65,6 +65,7 @@ public sealed class JsonFolderStore(string directory, params string[] legacyDire
             data.BuiltInColors ??= [];
             data.PersonalSpace ??= [];
             data.DefaultNameplates ??= [];
+            if (data.Version > FolderData.CurrentVersion) KeepNewerCopy(path, data.Version);
             data.Version = FolderData.CurrentVersion;
             return data;
         }
@@ -101,6 +102,23 @@ public sealed class JsonFolderStore(string directory, params string[] legacyDire
                 }
             }
         });
+    }
+
+    // The file was written by a newer version of the mod. This version drops fields it doesn't know on its next save,
+    // so keep the file as it was, once per version, in case the newer mod is installed again.
+    private static void KeepNewerCopy(string path, int version)
+    {
+        string copy = path + $".v{version}-backup";
+        if (File.Exists(copy)) return;
+        try
+        {
+            File.Copy(path, copy);
+            ResoniteMod.Warn($"{path} was saved by a newer ContactsTabOverhaul (data version {version}); a copy was kept as {copy}.");
+        }
+        catch (Exception ex)
+        {
+            ResoniteMod.Warn($"Could not back up {path} before loading it with an older ContactsTabOverhaul: {ex.Message}");
+        }
     }
 
     // Copies the newest older-version file for this account, if there is one.

@@ -508,6 +508,7 @@ internal static partial class ListLayout
     // The engine's own order (ContactsDialog.OnCommonUpdate): unread messages first, then the status group from
     // GetOrderNumber (sociable, online, requests, away, busy, offline, migrated), then most recent message, then name.
     // GetOrderNumber is private, but the publicized reference lets us call it, so we follow the engine if it changes.
+    // Names compare by the current culture, as the engine's string.CompareTo does (so "émilie" sits next to "emma").
     private static int CompareLikeEngine(ContactItem a, ContactItem b)
     {
         int unread = -a.HasMessages.CompareTo(b.HasMessages);
@@ -515,7 +516,7 @@ internal static partial class ListLayout
         int group = ContactsDialog.GetOrderNumber(a).CompareTo(ContactsDialog.GetOrderNumber(b));
         if (group != 0) return group;
         int recent = -a.Contact.LatestMessageTime.CompareTo(b.Contact.LatestMessageTime);
-        return recent != 0 ? recent : string.Compare(a.Contact.ContactUsername, b.Contact.ContactUsername, StringComparison.Ordinal);
+        return recent != 0 ? recent : string.Compare(a.Contact.ContactUsername, b.Contact.ContactUsername, StringComparison.CurrentCulture);
     }
 
     // The engine's search rule (ContactsDialog.SearchTextChanged): the trimmed, lower-cased term must start the

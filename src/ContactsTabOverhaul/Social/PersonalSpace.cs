@@ -22,14 +22,21 @@ namespace ContactsTabOverhaul;
 // small non-persistent slot on your user ("ContactsTabOverhaul Personal Space") holding the user IDs, among people in
 // that session, you've given space to. Their copy of the mod sees their ID there and gives you the same space back.
 // Without the mod on their side, it's only your view.
+//
+// Cost: only "busy" worlds, where someone present has been given space either way, are checked every 200 ms. Every
+// other world gets a quick look every 2 s, just to notice such a person arriving. With personal_space_distance at 0
+// nothing is checked at all.
 internal static class PersonalSpace
 {
     private const string MarkerName = "ContactsTabOverhaul Personal Space";
     private const float StepBack = 0.15f;   // metres of slack before someone reappears, so the edge doesn't flicker
     private const int CheckMilliseconds = 200;
+    private const int IdleEvery = 10;       // quiet worlds: one check every 10 ticks (2 s)
 
-    // Users currently hidden by personal space. Worlds may update on different threads, hence the lock.
+    // Users currently hidden by personal space. Worlds may update on different threads, hence the locks.
     private static readonly HashSet<User> Hidden = [];
+    // Worlds whose last check found someone given space, either way.
+    private static readonly HashSet<World> BusyWorlds = [];
     private static bool _started;
     private static bool _markerWarned;
 
@@ -39,23 +46,38 @@ internal static class PersonalSpace
         _started = true;
         engine.GlobalCoroutineManager.StartTask(async () =>
         {
-            while (true)
+            for (int tick = 1; ; tick++)
             {
                 await Task.Delay(CheckMilliseconds);
-                CheckNow(engine);
+                if (Guard.Disabled)
+                {
+                    // The mod switched itself off: one last pass gives everyone back and removes our markers.
+                    CheckWorlds(engine, everywhere: false);
+                    return;
+                }
+                CheckWorlds(engine, everywhere: tick % IdleEvery == 0 && Distance() > 0f);
             }
         });
     }
 
-    // Re-checks every world (also called straight after the setting is changed).
-    public static void CheckNow(Engine engine)
+    // Re-checks every world straight away (after a gear panel switch changes).
+    public static void CheckNow(Engine engine) => CheckWorlds(engine, everywhere: true);
+
+    private static void CheckWorlds(Engine engine, bool everywhere)
     {
         var worlds = new List<World>();
         engine.WorldManager.GetWorlds(worlds);
+        lock (BusyWorlds) BusyWorlds.RemoveWhere(w => w.IsDestroyed);
         foreach (var world in worlds)
-            if (!world.IsUserspace() && !world.IsDestroyed)
-                world.RunSynchronously(() => Check(world));
+        {
+            if (world.IsUserspace() || world.IsDestroyed) continue;
+            bool busy;
+            lock (BusyWorlds) busy = BusyWorlds.Contains(world);
+            if (busy || everywhere) world.RunSynchronously(() => Check(world));
+        }
     }
+
+    private static float Distance() => ContactsTabOverhaul.Config?.GetValue(ContactsTabOverhaul.PersonalSpaceDistance) ?? 1f;
 
     // User.UpdateBlocking postfix: while someone is in your space, block their rendering and collision locally too.
     // The engine only marks the avatar's components for refresh when its own result changed, so do that here.
@@ -83,28 +105,40 @@ internal static class PersonalSpace
             if (me?.Root?.Slot.FindChild(MarkerName) is { } marker) marker.Destroy();
             return;
         }
-        Guard.Run("checking personal space", () => CheckWorld(world, me));
+        Guard.Run("checking personal space", () =>
+        {
+            bool busy = CheckWorld(world, me);
+            lock (BusyWorlds)
+            {
+                if (busy) BusyWorlds.Add(world);
+                else BusyWorlds.Remove(world);
+            }
+        });
     }
 
-    private static void CheckWorld(World world, User? me)
+    // Returns whether anyone here has been given space, either way, so the world keeps being checked often.
+    private static bool CheckWorld(World world, User? me)
     {
         string? owner = world.Engine.Cloud.CurrentUserID;
-        if (me?.Root == null || owner == null) return;
+        if (me?.Root == null || owner == null) return false;
         var book = FolderBook.For(owner);
-        float distance = ContactsTabOverhaul.Config?.GetValue(ContactsTabOverhaul.PersonalSpaceDistance) ?? 1f;
+        float distance = Distance();
+        bool on = distance > 0f;   // at 0 the feature is off: nobody hidden, nothing shared
         var myHead = me.Root.HeadPosition;
         var mine = new List<string>();
+        bool busy = false;
 
         foreach (var user in world.AllUsers.ToList())
         {
             if (user == me || user.UserID == null) continue;
-            bool chosen = book.HasPersonalSpace(user.UserID);
+            bool chosen = on && book.HasPersonalSpace(user.UserID);
             if (chosen) mine.Add(user.UserID);
-            bool wanted = chosen || TheyAskedForSpace(user, me.UserID);
+            bool wanted = chosen || (on && TheyAskedForSpace(user, me.UserID));
+            busy |= wanted;
             bool hidden;
             lock (Hidden) hidden = Hidden.Contains(user);
             bool inSpace = false;
-            if (wanted && user.Root != null && distance > 0f)
+            if (wanted && user.Root != null)
             {
                 float gap = MathX.Distance(user.Root.HeadPosition, myHead);
                 inSpace = gap < distance || (hidden && gap < distance + StepBack);
@@ -121,6 +155,7 @@ internal static class PersonalSpace
         }
         lock (Hidden) Hidden.RemoveWhere(u => u.IsRemoved);
         UpdateMarker(me, mine);
+        return busy;
     }
 
     private static void Unhide(User user)
