@@ -113,7 +113,8 @@ internal static class ContactLoader
                         $"({loading.Timer.Elapsed.TotalSeconds:F1} s after the Contacts screen opened).");
     }
 
-    // The rows most likely to be on screen first: unread messages, then pinned, then your folders, then online.
+    // The rows most likely to be on screen first: unread messages and contact requests, then pinned, then your folders,
+    // then online.
     private static Queue<string> Prioritize(ContactsDialog dialog, Dictionary<string, ContactData> queued)
     {
         string? owner = dialog.Cloud.CurrentUserID;
@@ -121,7 +122,8 @@ internal static class ContactLoader
         var keys = new List<(int Unread, int Section, int Offline, string Id)>();
         foreach (var (id, data) in queued)
         {
-            int unread = (dialog.Cloud.Messages.GetUserMessages(id)?.UnreadCount ?? 0) > 0 ? 0 : 1;
+            bool unreadNow = (dialog.Cloud.Messages.GetUserMessages(id)?.UnreadCount ?? 0) > 0 || ListLayout.IsIncomingRequest(data.Contact);
+            int unread = unreadNow ? 0 : 1;
             int section = book == null ? 2 : book.IsPinned(id) ? 0 : book.FolderOf(id) != null ? 1 : 2;
             int offline = ListLayout.IsOnline(data) ? 0 : 1;
             keys.Add((unread, section, offline, id));

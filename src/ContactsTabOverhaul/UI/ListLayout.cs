@@ -498,6 +498,9 @@ internal static partial class ListLayout
         contact.ContactStatus == ContactStatus.Accepted && contact.IsAccepted && !contact.IsSelfContact &&
         contact.ContactUserId != dialog.Cloud.Platform.AppUserId;
 
+    // Someone sent you a contact request you haven't answered. Counted as an unread message (DialogPatches).
+    internal static bool IsIncomingRequest(Contact? contact) => contact?.ContactStatus == ContactStatus.Requested;
+
     // Inside a folder: online members first, then the engine's usual order.
     private static int CompareInFolder(ContactItem a, ContactItem b)
     {

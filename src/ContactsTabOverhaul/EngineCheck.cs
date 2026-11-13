@@ -67,6 +67,8 @@ internal static class EngineCheck
             missing.Add("ContactItem._dialog");
         if (AccessTools.DeclaredMethod(typeof(ContactItem), "Update", [typeof(SkyFrost.Base.Contact), typeof(SkyFrost.Base.ContactData)]) == null)
             missing.Add("ContactItem.Update(Contact, ContactData)");
+        if (AccessTools.DeclaredMethod(typeof(ContactItem), "UpdateUnreadCount", [typeof(int)]) == null)
+            missing.Add("ContactItem.UpdateUnreadCount(int)");
         // Status data the Inactive folder relies on (SkyFrost.Base, the cloud client library).
         if (AccessTools.Property(typeof(SkyFrost.Base.ContactData), "CurrentStatus") == null) missing.Add("ContactData.CurrentStatus");
         if (AccessTools.Property(typeof(SkyFrost.Base.UserStatus), "OnlineStatus") == null) missing.Add("UserStatus.OnlineStatus");

@@ -21,6 +21,8 @@ internal static class DialogPatches
         Patch(harmony, typeof(ContactsDialog), "UpdateSelectedContactUI", postfix: nameof(AfterUpdateSelectedContactUI));
         harmony.Patch(AccessTools.DeclaredMethod(typeof(ContactItem), "Update", [typeof(Contact), typeof(ContactData)]),
             prefix: new HarmonyMethod(typeof(DialogPatches), nameof(BeforeItemUpdate)));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(ContactItem), "UpdateUnreadCount", [typeof(int)]),
+            prefix: new HarmonyMethod(typeof(DialogPatches), nameof(BeforeUpdateUnreadCount)));
         Patch(harmony, typeof(SessionItem), "OnSelected", postfix: nameof(AfterSessionSelected));
         harmony.Patch(AccessTools.DeclaredMethod(typeof(SessionItem), "Update", [typeof(SessionInfo), typeof(bool)]),
             postfix: new HarmonyMethod(typeof(DialogPatches), nameof(AfterSessionUpdate)));
@@ -139,6 +141,18 @@ internal static class DialogPatches
     // The engine rebuilds the selected contact's action buttons whenever the selection or that contact changes.
     private static void AfterUpdateSelectedContactUI(ContactsDialog __instance) =>
         Guard.Run("adding the contact buttons", () => ContactActions.Add(__instance));
+
+    // A contact request someone sent you counts as one unread message on their row. The row's unread number is all
+    // HasMessages looks at, so the request sorts to the top, shows in the unread view and is never hidden by a
+    // collapsed folder. The engine resets the number after every status change (UpdateContactItem), so it goes away
+    // by itself once the request is accepted or ignored.
+    private static void BeforeUpdateUnreadCount(ContactItem __instance, ref int count)
+    {
+        if (Guard.Disabled) return;
+        int extra = 0;
+        Guard.Run("counting a contact request", () => extra = ListLayout.IsIncomingRequest(__instance.Contact) ? 1 : 0);
+        count += extra;
+    }
 
     // Engine bug fix: ContactItem.Update appends the contact's alternate names to the row's list on every update
     // (every status change), so the list keeps growing for as long as the game runs, and every search scans all the

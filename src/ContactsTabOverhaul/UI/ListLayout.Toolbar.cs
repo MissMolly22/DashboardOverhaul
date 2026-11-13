@@ -108,7 +108,10 @@ internal static partial class ListLayout
     {
         var bar = state.Bar;
         if (bar.UnreadOnly && !anyUnreadContacts) bar.UnreadOnly = false;
+        // Unanswered contact requests count as one unread message each, as on their rows.
         int total = dialog.Cloud.Messages.TotalUnreadCount;
+        foreach (var item in dialog._contactItems.Values)
+            if (!item.IsRemoved && IsIncomingRequest(item.Contact)) total++;
         if (bar.UnreadBadge is { IsRemoved: false })
         {
             if (bar.UnreadBadge.ActiveSelf != total > 0) bar.UnreadBadge.ActiveSelf = total > 0;

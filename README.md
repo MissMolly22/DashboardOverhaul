@@ -13,6 +13,7 @@ and nameplate switches, a people list for sessions, and a faster list to open an
 
 - **Unread messages** (envelope): a red badge counts your unread messages. Click it to show only the contacts who
   sent them; each one drops out of the list once read, and the view ends by itself when nothing is left unread.
+  A contact request someone sends you counts as one unread message until you accept or ignore it.
 - **Search** (magnifying glass): shows or hides the search box, which is hidden by default. Search finds contacts
   inside folders too, even collapsed ones.
 - **Collapse all** (eye / eye crossed): the eye is the normal mode, where a collapsed folder still shows its online
