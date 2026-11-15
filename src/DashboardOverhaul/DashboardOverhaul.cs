@@ -51,7 +51,8 @@ public class DashboardOverhaul : ResoniteMod
 
     // The settings page, top to bottom. ResoniteModSettings lists settings in the order they are defined and shows each
     // one's description as its label, so this decides both the order and the wording. Headers are settings with no
-    // value (dummy), which ResoniteModSettings shows as a line of text. The stand-alone mods keep their own wording.
+    // value (dummy), which ResoniteModSettings shows as a line of text; so are the lines between sections. The
+    // stand-alone mods keep their own wording.
     private static readonly Row[] Layout =
     [
         Header("contacts", "Contacts", "folders, notes and personal space"),
@@ -61,11 +62,13 @@ public class DashboardOverhaul : ResoniteMod
         Setting(Contacts.BatchLoading, "Build the list a bit at a time", "the first time Contacts opens"),
         Setting(Contacts.LoadBudgetMs, "Time per frame for that (ms)"),
 
+        Line("home"),
         Header("home", "Home", "big facets and fold-out tabs"),
         Setting(Home.Enabled, "On", "off puts the normal Home back"),
         Setting(Home.ShowTabs, "Tabs on the Home", "off: one page, the game's facets in their usual places"),
         Setting(Home.ShowDividers, "Divider lines"),
 
+        Line("inventory"),
         Header("inventory", "Inventory", "toolbar, path bar, sidebar and details"),
         Setting(UseInventory, "On", AfterRestart),
         Setting(Inventory.ShowSidebar, "Sidebar", "pinned and recent folders, on the left"),
@@ -75,10 +78,12 @@ public class DashboardOverhaul : ResoniteMod
         Setting(Inventory.ShowDetails, "Details panel", "sorting, details and folder colours, on the right"),
         Setting(Inventory.DetailsWidth, "Details panel width"),
 
+        Line("settings"),
         Header("settings", "Settings", "Basic Settings page, search and pins"),
         Setting(UseSettings, "On", AfterRestart),
         Setting(Settings.CategoryRowHeight, "Category button height", "the game's is 64; 0 leaves them alone"),
 
+        Line("worlds"),
         Header("worlds", "Worlds", "folders, favourites and world tags"),
         Setting(Worlds.Enabled, "On", "off puts the normal Worlds tab back"),
         Setting(Worlds.ReorganizeSidebar, "Folders in the sidebar", "with Popular and Favorite Worlds"),
@@ -87,6 +92,7 @@ public class DashboardOverhaul : ResoniteMod
         Setting(Worlds.ShowTags, "Public and Published tags on your worlds"),
         Setting(Worlds.OnlyMyWorlds, "Only tag them in My Created Worlds"),
 
+        Line("debug"),
         Header("debug", "Debug", "for testing; leave these off"),
         Setting(Contacts.SimulateFailure, "Contacts: test the fallback", "turns itself off at the next start"),
         Setting(Contacts.LogTimings, "Contacts: log sort and search times"),
@@ -97,12 +103,23 @@ public class DashboardOverhaul : ResoniteMod
 
     private sealed record Row(ModConfigurationKey Key, string Label);
 
+    private const string HeaderColor = "#f5c56b";
+    private const string HintColor = "#a0a0a0";
+    private const string LineColor = "#5a5a5a";
+
     private static Row Header(string id, string title, string hint) =>
-        new(new ModConfigurationKey<Elements.Core.dummy>("section." + id, null), $"<b>{title}</b>{Hint(hint)}");
+        new(Dummy("section." + id), $"<b><color={HeaderColor}>{title}</color></b>{Hint(hint)}");
 
-    private static Row Setting(ModConfigurationKey key, string label, string? hint = null) => new(key, label + Hint(hint));
+    // A thin line between sections: a row of dashes, which the label shrinks to fit the width of the page.
+    private static Row Line(string id) => new(Dummy("line." + id), $"<color={LineColor}>{new string('—', 60)}</color>");
 
-    private static string Hint(string? hint) => hint == null ? "" : $"  <size=75%><color=#a0a0a0>{hint}</color></size>";
+    // Each setting is a bullet under its section's header.
+    private static Row Setting(ModConfigurationKey key, string label, string? hint = null) =>
+        new(key, "    •  " + label + Hint(hint));
+
+    private static ModConfigurationKey Dummy(string name) => new ModConfigurationKey<Elements.Core.dummy>(name, null);
+
+    private static string Hint(string? hint) => hint == null ? "" : $"  <size=75%><color={HintColor}>{hint}</color></size>";
 
     private static readonly MethodInfo? SetDescription = AccessTools.PropertySetter(typeof(ModConfigurationKey), "Description");
 
