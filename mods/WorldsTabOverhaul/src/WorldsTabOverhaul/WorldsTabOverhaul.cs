@@ -11,8 +11,20 @@ namespace WorldsTabOverhaul;
 //  - your own worlds keep the Public / Published tags from PublishedWorldMarks (Thumbnails).
 // Everything the mod adds lives in the dash (userspace) and is non-persistent, so nothing is synced to other users and
 // the saved dash layout is never changed: removing the mod brings the normal Worlds tab straight back.
+#if DASHBOARD_OVERHAUL
+// Built into DashboardOverhaul, this is one part of the combined mod rather than a mod of its own: RML loads only one
+// mod per DLL. The part's settings sit in DashboardOverhaul's settings, each name starting with KeyPrefix.
+public class WorldsTabOverhaul : global::DashboardOverhaul.Part
+#else
 public class WorldsTabOverhaul : ResoniteMod
+#endif
 {
+#if DASHBOARD_OVERHAUL
+    internal const string KeyPrefix = "worlds.";
+#else
+    internal const string KeyPrefix = "";
+#endif
+
     internal const string HarmonyId = "molly.WorldsTabOverhaul";
 
     public override string Name => "WorldsTabOverhaul";
@@ -21,29 +33,29 @@ public class WorldsTabOverhaul : ResoniteMod
     public override string Link => "https://github.com/MissMolly22/WorldsTabOverhaul";
 
     [AutoRegisterConfigKey]
-    internal static readonly ModConfigurationKey<bool> Enabled = new("enabled",
+    internal static readonly ModConfigurationKey<bool> Enabled = new(KeyPrefix + "enabled",
         "Turn the whole mod on or off. Off puts the normal Worlds tab back straight away.", () => true);
 
     [AutoRegisterConfigKey]
-    internal static readonly ModConfigurationKey<bool> ShowTags = new("show_tags",
+    internal static readonly ModConfigurationKey<bool> ShowTags = new(KeyPrefix + "show_tags",
         "Show the Public and Published tags on your worlds' thumbnails.", () => true);
 
     [AutoRegisterConfigKey]
-    internal static readonly ModConfigurationKey<bool> OnlyMyWorlds = new("only_my_worlds",
+    internal static readonly ModConfigurationKey<bool> OnlyMyWorlds = new(KeyPrefix + "only_my_worlds",
         "Only tag your worlds in the My Created Worlds list. Turn off to also tag them in every other world list.",
         () => true);
 
     [AutoRegisterConfigKey]
-    internal static readonly ModConfigurationKey<bool> ShowHearts = new("show_hearts",
+    internal static readonly ModConfigurationKey<bool> ShowHearts = new(KeyPrefix + "show_hearts",
         "Show the favourite heart on public world thumbnails.", () => true);
 
     [AutoRegisterConfigKey]
-    internal static readonly ModConfigurationKey<bool> ReorganizeSidebar = new("reorganize_sidebar",
+    internal static readonly ModConfigurationKey<bool> ReorganizeSidebar = new(KeyPrefix + "reorganize_sidebar",
         "Regroup the Worlds tab's left-hand list into folders, with Popular Worlds, Favorite Worlds and Custom Search.",
         () => true);
 
     [AutoRegisterConfigKey]
-    internal static readonly ModConfigurationKey<bool> SearchBarAtBottom = new("search_bar_at_bottom",
+    internal static readonly ModConfigurationKey<bool> SearchBarAtBottom = new(KeyPrefix + "search_bar_at_bottom",
         "Put the search bar and page buttons below the world list (needs reorganize_sidebar). Off moves them back above.",
         () => true);
 

@@ -8,8 +8,20 @@ namespace HomeTabOverhaul;
 // Reworks the dash's Home screen: a fixed panel of big everyday facets on the left, and fold-out tabs of facets on the
 // right. Everything the mod builds is made of ordinary engine parts (grid containers, facets, buttons and drivers), so
 // it saves with the dash, works with UI Edit mode, and keeps working even if the mod is removed later.
+#if DASHBOARD_OVERHAUL
+// Built into DashboardOverhaul, this is one part of the combined mod rather than a mod of its own: RML loads only one
+// mod per DLL. The part's settings sit in DashboardOverhaul's settings, each name starting with KeyPrefix.
+public class HomeTabOverhaul : global::DashboardOverhaul.Part
+#else
 public class HomeTabOverhaul : ResoniteMod
+#endif
 {
+#if DASHBOARD_OVERHAUL
+    internal const string KeyPrefix = "home.";
+#else
+    internal const string KeyPrefix = "";
+#endif
+
     internal const string HarmonyId = "molly.HomeTabOverhaul";
 
     public override string Name => "HomeTabOverhaul";
@@ -17,18 +29,18 @@ public class HomeTabOverhaul : ResoniteMod
     public override string Version => "1.1.0";
 
     [AutoRegisterConfigKey]
-    internal static readonly ModConfigurationKey<bool> Enabled = new("enabled",
+    internal static readonly ModConfigurationKey<bool> Enabled = new(KeyPrefix + "enabled",
         "Turns the whole mod on or off. Off: \"Home (old)\" is the Home again (or, without it, the Home loses its tabs), " +
         "tabs in dock folders go back on the dock, the folders, tabs and Dash Mirror the mod made are set aside, and the " +
         "dash colour and dimming are switched off. On again: everything comes back as you left it.", () => true);
 
     [AutoRegisterConfigKey]
-    internal static readonly ModConfigurationKey<bool> ShowTabs = new("home_tabs",
+    internal static readonly ModConfigurationKey<bool> ShowTabs = new(KeyPrefix + "home_tabs",
         "The tabs on the Home. Off: one Home page with the game's facets in their usual places and the mod's around " +
         "them. Each layout keeps its own changes when you switch.", () => true);
 
     [AutoRegisterConfigKey]
-    internal static readonly ModConfigurationKey<bool> ShowDividers = new("show_dividers",
+    internal static readonly ModConfigurationKey<bool> ShowDividers = new(KeyPrefix + "show_dividers",
         "The divider lines between the Home's top, its tabs and the side area.", () => true);
 
     internal static ModConfiguration? Config;
@@ -58,7 +70,11 @@ public class HomeTabOverhaul : ResoniteMod
             DockPatches.Apply(harmony);
             Msg("Patched the dash: Home screen, desktop facet dragging, install buttons, facet icons.");
             // Switching settings in the mod settings applies them straight away.
-            if (Config != null) Config.OnThisConfigurationChanged += _ => HomeModes.OnSettingsChanged();
+            // Only this mod's own settings: inside DashboardOverhaul the other parts' settings share the same configuration.
+            if (Config != null) Config.OnThisConfigurationChanged += change =>
+            {
+                if (change.Key == Enabled || change.Key == ShowTabs || change.Key == ShowDividers) HomeModes.OnSettingsChanged();
+            };
         }
         catch (Exception ex)
         {
