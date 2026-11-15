@@ -1,5 +1,10 @@
 # ContactsTabOverhaul
 
+> **This tab is part of [DashboardOverhaul](../../README.md).** Install **DashboardOverhaul.dll** from its
+> [releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) rather than a separate ContactsTabOverhaul.dll.
+> This tab's settings are in the **Contacts** section of DashboardOverhaul's settings page; in its `rml_config` file
+> their names start with `contacts.`.
+
 A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) mod that reworks Resonite's
 Contacts screen: folders (your own and automatic ones), pins, notes, a cleaner action row, per-person personal space
 and nameplate switches, a people list for sessions, and a faster list to open and search.

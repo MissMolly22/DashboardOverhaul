@@ -1,5 +1,10 @@
 # HomeTabOverhaul
 
+> **This tab is part of [DashboardOverhaul](../../README.md).** Install **DashboardOverhaul.dll** from its
+> [releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) rather than a separate HomeTabOverhaul.dll.
+> This tab's settings are in the **Home** section of DashboardOverhaul's settings page; in its `rml_config` file
+> their names start with `home.`.
+
 A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) mod that rebuilds Resonite's dash
 **Home** screen: big everyday facets on top, fold-out tabs of facets below, and a **Dock** tab for rearranging the
 dash's dock into folders.

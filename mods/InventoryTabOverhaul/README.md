@@ -1,5 +1,10 @@
 # InventoryTabOverhaul
 
+> **This tab is part of [DashboardOverhaul](../../README.md).** Install **DashboardOverhaul.dll** from its
+> [releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) rather than a separate InventoryTabOverhaul.dll.
+> This tab's settings are in the **Inventory** section of DashboardOverhaul's settings page; in its `rml_config` file
+> their names start with `inventory.`.
+
 A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) mod that reworks the Inventory
 tab of Resonite's dash along the lines of a desktop file explorer: a tidy toolbar, a breadcrumb path bar, pinned and
 recent folders, sorting, search, folder colours, and an edit mode where you drag items and folders around to move and

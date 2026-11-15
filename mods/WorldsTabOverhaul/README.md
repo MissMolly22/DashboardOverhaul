@@ -1,5 +1,10 @@
 # WorldsTabOverhaul
 
+> **This tab is part of [DashboardOverhaul](../../README.md).** Install **DashboardOverhaul.dll** from its
+> [releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) rather than a separate WorldsTabOverhaul.dll.
+> This tab's settings are in the **Worlds** section of DashboardOverhaul's settings page; in its `rml_config` file
+> their names start with `worlds.`.
+
 A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) mod that reworks the Worlds tab
 of Resonite's dash: a tidier category list with folders, Popular Worlds and Favorite Worlds lists, a favourite heart
 on every public world, Public / Published tags on your own worlds, and two extra buttons in the world window.
