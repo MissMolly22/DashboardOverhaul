@@ -42,16 +42,6 @@ Then delete `DashboardOverhaul.dll` from `rml_mods`.
 Your folders, pins, favourites and notes are kept outside the game folder, so they're still there if you install the
 mod again.
 
-## Coming from the separate tab overhaul mods
-
-DashboardOverhaul replaces ContactsTabOverhaul, HomeTabOverhaul, InventoryTabOverhaul, SettingsTabOverhaul and
-WorldsTabOverhaul. Delete those DLLs from `rml_mods` when you install it.
-
-- Your folders, pins, favourites and notes carry over: they're kept in the same place.
-- The first time DashboardOverhaul starts, it copies your settings from the old mods' settings files.
-- If one of the old DLLs is still installed, it takes over that tab and DashboardOverhaul leaves it alone, so the two
-  never clash. The log says which one to remove.
-
 ## For developers
 
 Needs the .NET 10 SDK and Resonite installed (the path is set in the `.csproj`; pass `-p:ResonitePath=...` if yours is
@@ -66,8 +56,8 @@ to skip copying).
 
 How the repository is laid out:
 
-- `mods/<Tab>TabOverhaul/` — each tab's code, with its own README and history. These began as separate mods and still
-  build as separate DLLs, which is handy for testing one tab on its own.
+- `mods/<Tab>TabOverhaul/` — each tab's code, with its own README and history. Each can also be built as a DLL of its
+  own, which is handy for testing one tab on its own; those builds are for development only and aren't released.
 - `src/DashboardOverhaul/` — the mod itself. It compiles every file under `mods/` with `DASHBOARD_OVERHAUL` defined.
   RML loads only one mod per DLL, so with that defined each tab's mod class derives from `DashboardOverhaul.Part`
   instead of `ResoniteMod` (see `Part.cs`), and `DashboardOverhaul.cs` runs them all and lays out the settings page.
