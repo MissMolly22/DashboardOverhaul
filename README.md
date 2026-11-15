@@ -32,13 +32,13 @@ the stand-alone DLL to use DashboardOverhaul's copy instead.
 
 ## Settings
 
-DashboardOverhaul has one settings page with every tab's settings on it. Each name starts with its tab, so
-`inactive_days` from ContactsTabOverhaul is `contacts.inactive_days` here. The settings are described in each tab's
-README.
+DashboardOverhaul has one settings page, in sections: Contacts, Home, Inventory, Settings, Worlds, and Debug at the
+bottom. Each section starts with an **On** switch for that tab. Contacts, Inventory and Settings switch on or off
+after a restart; Home and Worlds switch straight away. Turn Home off before removing the mod, so the normal Home is
+put back.
 
-On top of those, one switch per tab: `use_contacts_tab_overhaul`, `use_home_tab_overhaul`,
-`use_inventory_tab_overhaul`, `use_settings_tab_overhaul` and `use_worlds_tab_overhaul`. They take effect after a
-restart. (Home and Worlds also have their own `home.enabled` and `worlds.enabled`, which work straight away.)
+The settings are described in more detail in each tab's README. In the `rml_config` file each name starts with its
+tab, so `inactive_days` from ContactsTabOverhaul is `contacts.inactive_days` here.
 
 **Moving over from the stand-alone mods:** the first time DashboardOverhaul starts, it copies your settings from their
 `rml_config` files, so nothing needs setting up again. It only does this once.

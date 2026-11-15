@@ -6,6 +6,11 @@ using System.Reflection;
 using System.Text.Json;
 using HarmonyLib;
 using ResoniteModLoader;
+using Contacts = global::ContactsTabOverhaul.ContactsTabOverhaul;
+using Home = global::HomeTabOverhaul.HomeTabOverhaul;
+using Inventory = global::InventoryTabOverhaul.InventoryTabOverhaul;
+using Settings = global::SettingsTabOverhaul.SettingsTabOverhaul;
+using Worlds = global::WorldsTabOverhaul.WorldsTabOverhaul;
 
 namespace DashboardOverhaul;
 
@@ -22,47 +27,98 @@ public class DashboardOverhaul : ResoniteMod
 
     internal static DashboardOverhaul? Instance;
 
-    [AutoRegisterConfigKey]
-    private static readonly ModConfigurationKey<bool> UseContacts = new("use_contacts_tab_overhaul",
-        "The Contacts tab overhaul: folders, notes and personal space. Takes effect after a restart.", () => true);
+    // Switches for the tabs that can only be turned on or off at startup. Home and Worlds don't need one: their own
+    // "enabled" setting works straight away, and turning it off is also what tidies the dash up before removing them.
+    private const string AfterRestart = "takes effect after a restart";
 
-    [AutoRegisterConfigKey]
-    private static readonly ModConfigurationKey<bool> UseHome = new("use_home_tab_overhaul",
-        "The Home tab overhaul: big everyday facets and fold-out tabs. Takes effect after a restart.", () => true);
+    private static readonly ModConfigurationKey<bool> UseContacts = new("use_contacts_tab_overhaul", null, () => true);
+    private static readonly ModConfigurationKey<bool> UseInventory = new("use_inventory_tab_overhaul", null, () => true);
+    private static readonly ModConfigurationKey<bool> UseSettings = new("use_settings_tab_overhaul", null, () => true);
 
-    [AutoRegisterConfigKey]
-    private static readonly ModConfigurationKey<bool> UseInventory = new("use_inventory_tab_overhaul",
-        "The Inventory tab overhaul: toolbar, path bar, sidebar and details panel. Takes effect after a restart.", () => true);
-
-    [AutoRegisterConfigKey]
-    private static readonly ModConfigurationKey<bool> UseSettings = new("use_settings_tab_overhaul",
-        "The Settings tab overhaul: Basic Settings page, search and pins. Takes effect after a restart.", () => true);
-
-    [AutoRegisterConfigKey]
-    private static readonly ModConfigurationKey<bool> UseWorlds = new("use_worlds_tab_overhaul",
-        "The Worlds tab overhaul: sidebar folders, favourite hearts and world tags. Takes effect after a restart.", () => true);
-
-    [AutoRegisterConfigKey]
     private static readonly ModConfigurationKey<bool> ImportedOldSettings = new("imported_old_settings",
         "Whether the settings of the stand-alone tab overhauls have been copied in.", () => false, internalAccessOnly: true);
 
-    private sealed record Entry(Part Part, ModConfigurationKey<bool> Use);
+    private sealed record Entry(Part Part, ModConfigurationKey<bool>? Use);
 
     private static readonly Entry[] Parts =
     [
-        new(new global::ContactsTabOverhaul.ContactsTabOverhaul(), UseContacts),
-        new(new global::HomeTabOverhaul.HomeTabOverhaul(), UseHome),
-        new(new global::InventoryTabOverhaul.InventoryTabOverhaul(), UseInventory),
-        new(new global::SettingsTabOverhaul.SettingsTabOverhaul(), UseSettings),
-        new(new global::WorldsTabOverhaul.WorldsTabOverhaul(), UseWorlds),
+        new(new Contacts(), UseContacts),
+        new(new Home(), null),
+        new(new Inventory(), UseInventory),
+        new(new Settings(), UseSettings),
+        new(new Worlds(), null),
     ];
 
-    // The parts' own settings are marked [AutoRegisterConfigKey] on their classes, which RML only looks for on this one.
+    // The settings page, top to bottom. ResoniteModSettings lists settings in the order they are defined and shows each
+    // one's description as its label, so this decides both the order and the wording. Headers are settings with no
+    // value (dummy), which ResoniteModSettings shows as a line of text. The stand-alone mods keep their own wording.
+    private static readonly Row[] Layout =
+    [
+        Header("contacts", "Contacts", "folders, notes and personal space"),
+        Setting(UseContacts, "On", AfterRestart),
+        Setting(Contacts.InactiveDays, "Inactive folder after (days)", "offline this long; 0 turns the folder off"),
+        Setting(Contacts.PersonalSpaceDistance, "Personal space distance (metres)", "hides people closer than this"),
+        Setting(Contacts.BatchLoading, "Build the list a bit at a time", "the first time Contacts opens"),
+        Setting(Contacts.LoadBudgetMs, "Time per frame for that (ms)"),
+
+        Header("home", "Home", "big facets and fold-out tabs"),
+        Setting(Home.Enabled, "On", "off puts the normal Home back"),
+        Setting(Home.ShowTabs, "Tabs on the Home", "off: one page, the game's facets in their usual places"),
+        Setting(Home.ShowDividers, "Divider lines"),
+
+        Header("inventory", "Inventory", "toolbar, path bar, sidebar and details"),
+        Setting(UseInventory, "On", AfterRestart),
+        Setting(Inventory.ShowSidebar, "Sidebar", "pinned and recent folders, on the left"),
+        Setting(Inventory.SidebarWidth, "Sidebar width"),
+        Setting(Inventory.ShowRecent, "Recent folders in the sidebar"),
+        Setting(Inventory.RecentCount, "How many recent folders"),
+        Setting(Inventory.ShowDetails, "Details panel", "sorting, details and folder colours, on the right"),
+        Setting(Inventory.DetailsWidth, "Details panel width"),
+
+        Header("settings", "Settings", "Basic Settings page, search and pins"),
+        Setting(UseSettings, "On", AfterRestart),
+        Setting(Settings.CategoryRowHeight, "Category button height", "the game's is 64; 0 leaves them alone"),
+
+        Header("worlds", "Worlds", "folders, favourites and world tags"),
+        Setting(Worlds.Enabled, "On", "off puts the normal Worlds tab back"),
+        Setting(Worlds.ReorganizeSidebar, "Folders in the sidebar", "with Popular and Favorite Worlds"),
+        Setting(Worlds.SearchBarAtBottom, "Search bar below the list", "needs folders in the sidebar"),
+        Setting(Worlds.ShowHearts, "Favourite hearts on worlds"),
+        Setting(Worlds.ShowTags, "Public and Published tags on your worlds"),
+        Setting(Worlds.OnlyMyWorlds, "Only tag them in My Created Worlds"),
+
+        Header("debug", "Debug", "for testing; leave these off"),
+        Setting(Contacts.SimulateFailure, "Contacts: test the fallback", "turns itself off at the next start"),
+        Setting(Contacts.LogTimings, "Contacts: log sort and search times"),
+        Setting(Inventory.SimulateFailure, "Inventory: test the fallback", "turns itself off at the next start"),
+        Setting(Settings.LogBasicItems, "Settings: log the Basic Settings items"),
+        Setting(Settings.LogLayout, "Settings: log the screen's layout once"),
+    ];
+
+    private sealed record Row(ModConfigurationKey Key, string Label);
+
+    private static Row Header(string id, string title, string hint) =>
+        new(new ModConfigurationKey<Elements.Core.dummy>("section." + id, null), $"<b>{title}</b>{Hint(hint)}");
+
+    private static Row Setting(ModConfigurationKey key, string label, string? hint = null) => new(key, label + Hint(hint));
+
+    private static string Hint(string? hint) => hint == null ? "" : $"  <size=75%><color=#a0a0a0>{hint}</color></size>";
+
+    private static readonly MethodInfo? SetDescription = AccessTools.PropertySetter(typeof(ModConfigurationKey), "Description");
+
     public override void DefineConfiguration(ModConfigurationDefinitionBuilder builder)
     {
+        foreach (var row in Layout)
+        {
+            SetDescription?.Invoke(row.Key, [row.Label]);
+            builder.Key(row.Key);
+        }
+        // A setting added to a tab but not to the layout above still shows, at the end, with its own description.
+        var placed = new HashSet<ModConfigurationKey>(Layout.Select(row => row.Key));
         foreach (var entry in Parts)
-            foreach (var key in KeysOf(entry.Part))
+            foreach (var key in KeysOf(entry.Part).Where(key => !placed.Contains(key)))
                 builder.Key(key);
+        builder.Key(ImportedOldSettings);
     }
 
     private static IEnumerable<ModConfigurationKey> KeysOf(Part part) =>
@@ -80,7 +136,7 @@ public class DashboardOverhaul : ResoniteMod
         foreach (var entry in Parts)
         {
             var part = entry.Part;
-            if (config?.GetValue(entry.Use) == false)
+            if (entry.Use != null && config?.GetValue(entry.Use) == false)
             {
                 Msg($"{part.Name} is switched off in DashboardOverhaul's settings.");
                 continue;
