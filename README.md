@@ -56,8 +56,8 @@ to skip copying).
 
 How the repository is laid out:
 
-- `mods/<Tab>TabOverhaul/` — each tab's code, with its own README and history. Each can also be built as a DLL of its
-  own, which is handy for testing one tab on its own; those builds are for development only and aren't released.
+- `mods/<Tab>TabOverhaul/` — each tab's code and its own README. Each can also be built as a DLL of its own,
+  which is handy for testing one tab on its own; those builds are for development only and aren't released.
 - `src/DashboardOverhaul/` — the mod itself. It compiles every file under `mods/` with `DASHBOARD_OVERHAUL` defined.
   RML loads only one mod per DLL, so with that defined each tab's mod class derives from `DashboardOverhaul.Part`
   instead of `ResoniteMod` (see `Part.cs`), and `DashboardOverhaul.cs` runs them all and lays out the settings page.
