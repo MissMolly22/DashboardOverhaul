@@ -80,8 +80,8 @@ In UI Edit mode on desktop, drag a facet to move it, or drag its edge or corner 
 ## Installation
 
 1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) (RML 5.x).
-2. Download `HomeTabOverhaul.dll` from [Releases](../../releases) and put it in `rml_mods` in your Resonite folder.
-3. Start Resonite. The log should contain `[ResoniteModLoader/HomeTabOverhaul] Patched the dash`.
+2. Download `DashboardOverhaul.dll` from [DashboardOverhaul's releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) and put it in `rml_mods` in your Resonite folder.
+3. Start Resonite. The log should contain `[ResoniteModLoader/DashboardOverhaul] Patched the dash`.
 
 ## Settings
 

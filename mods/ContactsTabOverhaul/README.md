@@ -80,8 +80,8 @@ and nameplate switches, a people list for sessions, and a faster list to open an
 ## Installation
 
 1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) (RML 5.x).
-2. Download `ContactsTabOverhaul.dll` from [Releases](../../releases) and put it in `rml_mods` in your Resonite folder.
-3. Start Resonite. The log should contain `[ResoniteModLoader/ContactsTabOverhaul] Patched the Contacts screen.`
+2. Download `DashboardOverhaul.dll` from [DashboardOverhaul's releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) and put it in `rml_mods` in your Resonite folder.
+3. Start Resonite. The log should contain `[ResoniteModLoader/DashboardOverhaul] Patched the Contacts screen.`
 
 Not compatible with other mods that change the Contacts list, such as SmoothContacts or ContactSorter.
 ContactsTabOverhaul covers what both of them do. SessionItemModal can stay installed: it uses the session

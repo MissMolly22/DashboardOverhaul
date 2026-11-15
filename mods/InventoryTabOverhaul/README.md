@@ -108,9 +108,9 @@ something into a public folder doesn't make it public.
 ## Installation
 
 1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) (RML 5.x).
-2. Download `InventoryTabOverhaul.dll` from [Releases](../../releases) and put it in `rml_mods` in your Resonite
+2. Download `DashboardOverhaul.dll` from [DashboardOverhaul's releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) and put it in `rml_mods` in your Resonite
    folder.
-3. Start Resonite. The log should contain `[ResoniteModLoader/InventoryTabOverhaul] Patched the Inventory screen.`
+3. Start Resonite. The log should contain `[ResoniteModLoader/DashboardOverhaul] Patched the Inventory screen.`
 
 If you use **BetterInventoryBrowser**, remove it: both mods rebuild the same part of the Inventory and they clash.
 InventoryTabOverhaul covers its pinned folders, recent folders, sorting and search.

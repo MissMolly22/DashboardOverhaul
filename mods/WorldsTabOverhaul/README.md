@@ -52,8 +52,8 @@ on every public world, Public / Published tags on your own worlds, and two extra
 ## Installation
 
 1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) (RML 5.x).
-2. Download `WorldsTabOverhaul.dll` from [Releases](../../releases) and put it in `rml_mods` in your Resonite folder.
-3. Start Resonite. The log should contain `[ResoniteModLoader/WorldsTabOverhaul] Patched the Worlds tab.`
+2. Download `DashboardOverhaul.dll` from [DashboardOverhaul's releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) and put it in `rml_mods` in your Resonite folder.
+3. Start Resonite. The log should contain `[ResoniteModLoader/DashboardOverhaul] Patched the Worlds tab.`
 
 If you used the earlier PublishedWorldMarks mod, delete `PublishedWorldMarks.dll`; WorldsTabOverhaul includes its tags.
 

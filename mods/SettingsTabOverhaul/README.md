@@ -56,8 +56,8 @@ back to the page you were on.
 ## Installation
 
 1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) (RML 5.x).
-2. Download `SettingsTabOverhaul.dll` from [Releases](../../releases) and put it in `rml_mods` in your Resonite folder.
-3. Start Resonite. The log should contain `[ResoniteModLoader/SettingsTabOverhaul] Patched the Settings screen.`
+2. Download `DashboardOverhaul.dll` from [DashboardOverhaul's releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) and put it in `rml_mods` in your Resonite folder.
+3. Start Resonite. The log should contain `[ResoniteModLoader/DashboardOverhaul] Patched the Settings screen.`
 
 Works alongside MonkeyLoader's settings category (it goes in the Advanced folder with the others).
 
