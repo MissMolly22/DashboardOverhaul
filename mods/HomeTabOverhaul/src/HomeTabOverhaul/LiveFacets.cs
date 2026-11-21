@@ -13,13 +13,16 @@ using ResoniteModLoader;
 namespace HomeTabOverhaul;
 
 // The mod's own live facets, in place of cloud items: Worlds You're In, Resonite Events, and the controller and
-// headset batteries. Each is a plain facet (saved with the dash, so it can be moved and resized in UI Edit mode)
+// headset batteries. Each is a plain facet (saved with the mod's Home, so it can be moved and resized in UI Edit mode)
 // tagged "HomeTabOverhaul.Live:<kind>"; what's inside is filled in by the mod while the facet is showing, and isn't
 // saved. One ticker in userspace (once a second) updates the facets that are visible:
 //   - batteries every 2 s, read from the game's input devices;
 //   - the worlds list when worlds open, close or change focus, and every 5 s for user counts;
 //   - the events list from https://resonite-communities.com/v1/events (the public list the community events facet
 //     uses), fetched at most every 15 minutes, and redrawn every minute so "NOW" and "Today" stay right.
+// A facet that hits an error is logged (once per kind of error) and tried again on the next tick; it never stops the
+// others or the rest of the Home. (Earlier, a session still being joined made the host lookup throw, which switched
+// the whole Home off and froze the worlds list until restart.)
 internal static class LiveFacets
 {
     public const string TagPrefix = "HomeTabOverhaul.Live:";
@@ -96,10 +99,24 @@ internal static class LiveFacets
 
     private static void Schedule(World world) => world.RunInSeconds(1f, () =>
     {
-        if (world.IsDestroyed || Guard.Home.Disabled) return;
-        if (HomeTabOverhaul.Active) Guard.Home.Run("updating the live facets", () => Tick(world));
+        if (world.IsDestroyed) return;
+        try
+        {
+            if (HomeTabOverhaul.Active) Tick(world);
+        }
+        catch (Exception ex)
+        {
+            WarnOnce("updating the live facets", ex);
+        }
         Schedule(world);
     });
+
+    private static readonly HashSet<string> Warned = new();
+
+    private static void WarnOnce(string what, Exception ex)
+    {
+        if (Warned.Add(what + ": " + ex.Message)) ResoniteMod.Warn($"Live facets: error while {what} (tried again each second): {ex}");
+    }
 
     private static void Tick(World world)
     {
@@ -120,27 +137,33 @@ internal static class LiveFacets
         {
             if (slot.IsRemoved || !slot.IsActive) continue;
             var kind = slot.Tag.Substring(TagPrefix.Length);
-            LastDrawn.TryGetValue(slot, out var drawn);
-            var content = ContentOf(slot);
-            switch (kind)
-            {
-                case WorldsKind when content == null || worldsDirty || now - drawn > 5:
+            try { TickFacet(world, slot, kind, now, worldsDirty); }
+            catch (Exception ex) { WarnOnce("drawing " + kind, ex); }
+        }
+    }
+
+    private static void TickFacet(World world, Slot slot, string kind, double now, bool worldsDirty)
+    {
+        LastDrawn.TryGetValue(slot, out var drawn);
+        var content = ContentOf(slot);
+        switch (kind)
+        {
+            case WorldsKind when content == null || worldsDirty || now - drawn > 5:
+                LastDrawn[slot] = now;
+                DrawWorlds(slot);
+                break;
+            case EventsKind:
+                if (EventList.NeedsFetch(now)) EventList.Fetch(world, now);
+                if (content == null || EventList.Changed(slot) || now - drawn > 60)
+                {
                     LastDrawn[slot] = now;
-                    DrawWorlds(slot);
-                    break;
-                case EventsKind:
-                    if (EventList.NeedsFetch(now)) EventList.Fetch(world, now);
-                    if (content == null || EventList.Changed(slot) || now - drawn > 60)
-                    {
-                        LastDrawn[slot] = now;
-                        DrawEvents(slot);
-                    }
-                    break;
-                case LeftKind or RightKind or HeadsetKind when content == null || now - drawn > 2:
-                    LastDrawn[slot] = now;
-                    DrawBattery(slot, kind);
-                    break;
-            }
+                    DrawEvents(slot);
+                }
+                break;
+            case LeftKind or RightKind or HeadsetKind when content == null || now - drawn > 2:
+                LastDrawn[slot] = now;
+                DrawBattery(slot, kind);
+                break;
         }
     }
 
@@ -187,6 +210,19 @@ internal static class LiveFacets
     // ---- Worlds You're In -----------------------------------------------------------------------------------------
 
     private static readonly Dictionary<World, double> CloseAsked = new();
+    private const double CloseConfirmSeconds = 3;
+
+    // Redrawn on the next update (the button pressed is part of what's redrawn).
+    private static void Redraw(Slot facet) => facet.RunInUpdates(1, () =>
+    {
+        if (facet.IsRemoved) return;
+        try
+        {
+            LastDrawn[facet] = facet.Time.WorldTime;
+            DrawWorlds(facet);
+        }
+        catch (Exception ex) { WarnOnce("drawing worlds", ex); }
+    });
 
     private static void DrawWorlds(Slot facet)
     {
@@ -205,7 +241,11 @@ internal static class LiveFacets
         ui.FitContent(SizeFit.Disabled, SizeFit.PreferredSize);
         ui.Style.FlexibleHeight = -1f;
 
-        foreach (var world in manager.Worlds.Where(w => !w.IsUserspace() && !w.IsDestroyed).ToList())
+        // The game's locked copy of its world list: worlds are added and removed from other threads while joining and
+        // leaving, so walking the list itself can fail part way.
+        var worlds = new List<World>();
+        manager.GetWorlds(worlds);
+        foreach (var world in worlds.Where(w => !w.IsUserspace() && !w.IsDestroyed))
         {
             var focused = manager.FocusedWorld == world;
             ui.Style.MinHeight = 104f;
@@ -219,7 +259,10 @@ internal static class LiveFacets
             var open = ui.Button((LocaleString)"", RowColor);
             HomeBuilder.StyleListButton(open, focused ? FocusedColor : RowColor);
             var openRoot = open.Slot;
-            open.LocalPressed += (_, _) => Guard.Home.Run("switching worlds", () => manager.FocusWorld(world));
+            open.LocalPressed += (_, _) => Guard.Home.Run("switching worlds", () =>
+            {
+                if (!world.IsDestroyed) manager.FocusWorld(world);
+            });
             openRoot.GetComponentInChildren<Text>()?.Slot.Destroy();
             var inner = new UIBuilder(openRoot);
             RadiantUI_Constants.SetupEditorStyle(inner);
@@ -229,18 +272,21 @@ internal static class LiveFacets
             Label(inner, world.Name ?? "World", 30f, richText: true);
             inner.Style.MinHeight = 34f;
             inner.Style.PreferredHeight = 34f;
-            var host = world.IsAuthority ? "Hosting" : "Host: " + (world.HostUser?.UserName ?? "?");
-            Label(inner, $"{host} · {world.UserCount} {(world.UserCount == 1 ? "user" : "users")}", 22f).Color.Value = colorX.White.SetA(0.75f);
+            // While a leave is being confirmed, the row itself says so (in place of the host and user count).
+            bool asking = CloseAsked.TryGetValue(world, out var askedAt) && facet.Time.WorldTime - askedAt <= CloseConfirmSeconds;
+            if (asking) Label(inner, "<b>Press ✕ again to leave this world</b>", 22f, richText: true).Color.Value = colorX.FromHexCode("#ffb0a8");
+            else Label(inner, Details(world), 22f).Color.Value = colorX.White.SetA(0.75f);
 
-            // Close (press twice).
-            SmallButton(ui, "✕", CloseColor, 64f, () =>
+            // Close (press twice). The first press asks on the row and the button; the row goes back after a few seconds.
+            SmallButton(ui, asking ? "Leave?" : "✕", CloseColor, asking ? 110f : 64f, () =>
             {
                 var now = facet.Time.WorldTime;
-                if (!CloseAsked.TryGetValue(world, out var asked) || now - asked > 3)
+                if (!CloseAsked.TryGetValue(world, out var asked) || now - asked > CloseConfirmSeconds)
                 {
                     foreach (var gone in CloseAsked.Keys.Where(w => w.IsDestroyed).ToList()) CloseAsked.Remove(gone);
                     CloseAsked[world] = now;
-                    NotificationMessage.SpawnTextMessage((LocaleString)"Press ✕ again to leave this world", colorX.White);
+                    Redraw(facet);
+                    facet.RunInSeconds((float)CloseConfirmSeconds + 0.1f, () => Redraw(facet));
                     return;
                 }
                 CloseAsked.Remove(world);
@@ -249,6 +295,25 @@ internal static class LiveFacets
             ui.NestOut();
             ui.NestOut();
         }
+    }
+
+    // "Hosting · 3 users", "Host: Name · 5 users", or "Joining…" while a session is still being joined. The host is looked
+    // up with World.GetHost, which throws until the host has arrived in the session (World.HostUser does the same).
+    private static string Details(World world)
+    {
+        if (world.State == World.WorldState.Failed) return "Couldn't join";
+        if (!world.IsAuthority && world.State != World.WorldState.Running) return "Joining…";
+        string who;
+        if (world.IsAuthority) who = "Hosting";
+        else
+        {
+            string? host = null;
+            try { host = world.GetHost()?.UserName; }
+            catch (InvalidOperationException) { /* not in the session yet */ }
+            who = "Host: " + (host ?? "…");
+        }
+        int users = world.UserCount;
+        return $"{who} · {users} {(users == 1 ? "user" : "users")}";
     }
 
     // ---- Batteries ------------------------------------------------------------------------------------------------

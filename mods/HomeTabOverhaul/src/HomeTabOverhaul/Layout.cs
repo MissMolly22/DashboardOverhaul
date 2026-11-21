@@ -102,7 +102,7 @@ internal static class Layout
         ]),
     ];
 
-    // The Home without tabs (the "Home tabs" setting off, or the mod switched off with no "Home (old)" to go back to):
+    // The Home without tabs (the "Home tabs" setting off):
     // one 64 x 36 grid with the game's own facets where its default Home puts them, and the mod's facets in the space
     // the game leaves free (the middle, and the top right).
     private static Placement Flat(Type preset, int x, int y, int w, int h) => new(preset, x, y, w, h);

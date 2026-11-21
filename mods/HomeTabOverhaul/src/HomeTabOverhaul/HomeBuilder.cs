@@ -8,20 +8,19 @@ using ResoniteModLoader;
 
 namespace HomeTabOverhaul;
 
-// Turns the engine's Home screen into the new layout, once. On the first run the current Home is duplicated into a
-// dock tab "Home (old)", then the real Home (the one the engine knows as Home) is cleared and rebuilt:
-//   - the engine's own Home grid shrinks to the top part of the screen and holds the fixed facets;
+// Builds the mod's Home: a dash tab of its own, in the place of the game's Home on the dock (the game's Home is set
+// aside while the mod is on, and is untouched: it's what you see without the mod; see DashSave). Its layout:
+//   - the screen's own grid shrinks to the top part of the screen and holds the fixed facets;
 //   - "HomeTabOverhaul Tabs" fills the bottom: a column of tabs, and one grid container per tab stacked on each other.
 // Tab switching is done by engine components only (ButtonValueSet writes the tab number into a ValueField,
-// ValueEqualityDrivers show the matching grid), so it is saved with the dash and works without the mod.
+// ValueEqualityDrivers show the matching grid), saved with the mod's own layout.
 internal static class HomeBuilder
 {
     public const string PanelName = "HomeTabOverhaul Tabs";
-    // The panel's name until every facet is placed. Finding it on a later load means the first run was cut short
+    // The panel's name until every facet is placed. Finding it on a later load means the first build was cut short
     // (the game closed before the Home screen was ever shown), so the new Home is built again.
     private const string BuildingName = PanelName + " (building)";
     public const string FacetsPrefix = "Facets - ";
-    public const string OldHomeLabel = "Home (old)";
 
     // The grey every tab had in the first version (Setup recolours tabs still in it).
     public static readonly colorX OldTabColor = RadiantUI_Constants.Neutrals.DARKLIGHT;
@@ -37,20 +36,33 @@ internal static class HomeBuilder
     }
     private static readonly colorX DividerColor = RadiantUI_Constants.Neutrals.MIDLIGHT.SetA(0.85f);
 
-    public static void OnHomeReady(GridContainerPreset preset)
+    public static bool HasPanel(RadiantDashScreen screen) =>
+        screen.ScreenCanvas?.Slot is { } canvas && (canvas.FindChild(PanelName) != null || canvas.FindChild(BuildingName) != null);
+
+    // The first time: a new, empty Home tab where the game's Home is on the dock. EnsureBuilt fills it.
+    public static GridContainerScreen CreateHome(RadiantDash dash, RadiantDashScreen? gameHome)
     {
-        if (!preset.World.IsUserspace()) return;
-        var grid = preset.Slot.GetComponent<GridContainer>();
-        var screen = preset.Slot.GetComponentInParents<GridContainerScreen>();
-        if (grid == null || screen == null || screen.GridContainer != grid || screen.ScreenCanvas == null) return;
+        ResoniteMod.Msg("First run: making the new Home (the game's own Home is kept as it is, for when the mod is off).");
+        var screen = dash.AttachScreen<GridContainerScreen>("Home", null, OfficialAssets.Graphics.Icons.General.Home);
+        screen.Slot.Tag = DashSave.HomeTag;
+        screen.Label.DriveLocalized("Dash.Screens.Home");
+        screen.Slot.OrderOffset = gameHome?.Slot.OrderOffset ?? -1000;
+        return screen;
+    }
+
+    // Builds the new Home if it isn't built yet (or was built with an older layout); otherwise brings its controls up
+    // to date.
+    public static void EnsureBuilt(GridContainerScreen screen)
+    {
+        var grid = screen.GridContainer;
+        if (grid == null || screen.ScreenCanvas == null) return;
         var existing = screen.ScreenCanvas.Slot.FindChild(PanelName) ?? screen.ScreenCanvas.Slot.FindChild(BuildingName);
         if (existing != null && existing.Name == PanelName && existing.Tag == Layout.Version)
         {
-            // Already built on an earlier run. The dock may have changed since (tabs installed or removed by hand),
-            // so the install buttons' labels are brought up to date once the dash has settled.
+            // The dock may have changed since (tabs installed or removed by hand), so the install buttons' labels are
+            // brought up to date once the dash has settled.
             RefreshButtonsSoon(screen);
             SetUpTabs(existing);
-            ApplyModes(screen);
             return;
         }
 
@@ -67,36 +79,11 @@ internal static class HomeBuilder
             if (child.Name.StartsWith(FacetsPrefix, StringComparison.Ordinal)) child.Destroy();
         // The Home without tabs goes with them (its facets were among those above).
         screen.ScreenCanvas.Slot.FindChild(HomeModes.FlatName)?.Destroy();
-        // (Looked for among all dock tabs: it may be in a dock folder.)
-        var dash = screen.Slot.GetComponentInParents<RadiantDash>();
-        if (dash != null && !dash.Screens.Any(s => s.Slot.Name == OldHomeLabel))
-        {
-            ResoniteMod.Msg("First run: keeping the current Home as \"" + OldHomeLabel + "\" and building the new Home screen.");
-            CopyOldHome(screen);
-        }
-        BuildNewHome(screen, preset, grid);
+        BuildNewHome(screen, grid);
     }
 
-    private static void CopyOldHome(GridContainerScreen home)
+    private static void BuildNewHome(GridContainerScreen screen, GridContainer homeGrid)
     {
-        var copySlot = home.Slot.Duplicate();
-        copySlot.Name = OldHomeLabel;
-        copySlot.OrderOffset = home.Slot.OrderOffset + 1;
-        // Without its preset the copy is a plain screen: the engine won't treat it as Home, re-initialise it, or
-        // insert new default facets into it after game updates.
-        foreach (var copiedPreset in copySlot.GetComponentsInChildren<GridContainerPreset>()) copiedPreset.Destroy();
-        var copy = copySlot.GetComponent<GridContainerScreen>();
-        copySlot.RemoveAllComponents((LocaleStringDriver d) => d.Target.Target == copy.Label);
-        copy.Label.Value = OldHomeLabel;
-        copy.GridContainer?.NotifyModified();
-    }
-
-    private static void BuildNewHome(GridContainerScreen screen, GridContainerPreset preset, GridContainer homeGrid)
-    {
-        // Marks the Home as customised so a game update never wipes it back to the default facets; the engine sets
-        // this itself whenever someone edits the grid.
-        preset._isModified.Value = true;
-
         homeGrid.DestroyAllFacets();
         homeGrid.ClearLastCalculatedData();
         homeGrid.RectTransform.AnchorMin.Value = new float2(0f, Layout.SplitY);

@@ -36,10 +36,14 @@ unless you're testing something.
 
 ## Uninstalling
 
-Turn **Home** off first and wait a moment: that puts the normal Home back and returns tabs in dock folders to the dock.
-Then delete `DashboardOverhaul.dll` from `rml_mods`.
+Delete `DashboardOverhaul.dll` from `rml_mods`. That's all: the next time you start Resonite, the dash and your Home
+are back to normal.
 
-Your folders, pins, favourites and notes are kept outside the game folder, so they're still there if you install the
+None of the mod's changes are ever in the dash's own save. Resonite saves your dash to your cloud account, so each time
+it does, the mod hands it the dash as the game made it, and keeps its own things (the new Home, dock folders, new tabs,
+the dash colour, the moved Worlds search bar) in saves of its own.
+
+Those, and your contact folders, pins, favourites and notes, are kept, so everything is still there if you install the
 mod again.
 
 ## For developers

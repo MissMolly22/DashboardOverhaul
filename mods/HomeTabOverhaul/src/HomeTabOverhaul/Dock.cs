@@ -11,9 +11,10 @@ namespace HomeTabOverhaul;
 // Rearranging the dash's dock: the "Dock" tab on the Home lists every dock tab in order, and in UI Edit mode moves
 // them (▲ ▼), puts them into folders and takes them out, renames them, and makes or deletes new tabs and folders.
 //
-// Everything is kept in the dash itself, so it saves with it and still works without the mod:
+// The folders and new tabs are the mod's own: they're kept in the mod's own save (DashSave), and every time the game
+// saves the dash, the game's tabs are put back on the dock in their own order, so the game's save never has any of it.
 //   - The dock shows one button per screen under the dash's screens slot, ordered by the screens' OrderOffset; moving
-//     a tab renumbers them.
+//     a tab renumbers them (each game tab's own place is noted first, DashSave.RememberOrder).
 //   - A folder is a dock screen of its own (tagged FolderTag, with the folder icon and colour). The tabs in it are
 //     moved under its "Folder Contents" slot, which takes them off the dock, and its screen shows a big button for
 //     each (ButtonReferenceSet on the dash's CurrentScreen), so they open as usual.
@@ -48,8 +49,13 @@ internal static class Dock
     private static bool IsInstalled(RadiantDashScreen screen) =>
         screen.Slot.Tag?.StartsWith(DockTabs.InstalledTag, StringComparison.Ordinal) == true;
 
+    // The tabs the mod made: its Home, folders, new tabs and the Dash Mirror. They live in the mod's own save.
+    public static bool MadeByMod(RadiantDashScreen screen) =>
+        IsFolder(screen) || IsCustom(screen) || screen.Slot.Tag == DockTabs.InstalledTag + DashMirror.Id ||
+        screen.Slot.Tag == DashSave.HomeTag;
+
     // The screens under a slot, in dock order (a slot's children are kept sorted by OrderOffset).
-    private static List<RadiantDashScreen> ScreensUnder(Slot? parent)
+    public static List<RadiantDashScreen> ScreensUnder(Slot? parent)
     {
         var screens = new List<RadiantDashScreen>();
         if (parent == null) return screens;
@@ -64,7 +70,7 @@ internal static class Dock
 
     private static List<RadiantDashScreen> OnDock(RadiantDash dash) => ScreensUnder(dash.ScreensContainer);
     private static Slot Contents(RadiantDashScreen folder) => folder.Slot.FindChild(ContentsName) ?? folder.Slot.AddSlot(ContentsName);
-    private static List<RadiantDashScreen> Inside(RadiantDashScreen folder) => ScreensUnder(folder.Slot.FindChild(ContentsName));
+    public static List<RadiantDashScreen> Inside(RadiantDashScreen folder) => ScreensUnder(folder.Slot.FindChild(ContentsName));
 
     // The tabs in folders, read without going through RadiantDash.Screens (DockPatches adds these to it).
     public static IEnumerable<RadiantDashScreen> Foldered(RadiantDash dash)
@@ -113,59 +119,6 @@ internal static class Dock
     {
         foreach (var screen in dash.Screens.ToList()) RestoreColor(screen);
         RestoreOrder(dash);
-    }
-
-    // ---- The mod switched off and on ("enabled") ------------------------------------------------------------------
-
-    // Off: the dock as it is without the mod. Tabs in folders go back on the dock (their folders still remember them),
-    // and the tabs the mod made (folders, new tabs, the Dash Mirror) are set aside off the dock. On: they come back,
-    // the folders take their tabs again and the saved order returns. Nothing is deleted either way.
-    private const string SetAsideName = "HomeTabOverhaul Set Aside Dock Tabs";
-
-    private static bool MadeByMod(RadiantDashScreen screen) =>
-        IsFolder(screen) || IsCustom(screen) || screen.Slot.Tag == DockTabs.InstalledTag + DashMirror.Id;
-
-    public static void SwitchOff(RadiantDash dash)
-    {
-        var container = dash.ScreensContainer;
-        if (container == null) return;
-        var made = OnDock(dash).Where(MadeByMod).ToList();
-        if (made.Count == 0) return;
-        RememberOrder(dash);
-        foreach (var folder in made.Where(IsFolder))
-            foreach (var screen in Inside(folder))
-            {
-                screen.Slot.SetParent(container, keepGlobalTransform: false);
-                screen.Slot.SetIdentityTransform();
-                if (screen.IsShown && dash.CurrentScreen.Target != screen) screen.Hide();
-            }
-        var aside = container.Parent.FindChild(SetAsideName) ?? container.Parent.AddSlot(SetAsideName);
-        foreach (var screen in made)
-        {
-            if (dash.CurrentScreen.Target == screen) dash.CurrentScreen.Target = null;
-            screen.Slot.SetParent(aside, keepGlobalTransform: false);
-            screen.Hide();
-        }
-        dash.MarkScreensDirty();
-        dash.NotifyModified();
-        ResoniteMod.Msg($"HomeTabOverhaul is off: set aside {made.Count} dock tab(s) and folder(s) it made.");
-    }
-
-    public static void SwitchOn(RadiantDash dash)
-    {
-        var container = dash.ScreensContainer;
-        var aside = container?.Parent?.FindChild(SetAsideName);
-        if (container == null || aside == null || aside.ChildrenCount == 0) return;
-        foreach (var child in aside.Children.ToList())
-        {
-            child.SetParent(container, keepGlobalTransform: false);
-            child.SetIdentityTransform();
-        }
-        Regather(dash);
-        RestoreOrder(dash);
-        foreach (var folder in OnDock(dash).Where(IsFolder)) BuildTiles(dash, folder);
-        dash.MarkScreensDirty();
-        ResoniteMod.Msg("HomeTabOverhaul is on: its dock tabs and folders are back.");
     }
 
     public static void OnFolderShown(RadiantDashScreen folder)
@@ -289,8 +242,7 @@ internal static class Dock
     {
         foreach (var screen in dash.Screens.ToList())
         {
-            var tag = screen.Slot.Tag;
-            if (tag == null || !tag.StartsWith(DockTabs.InstalledTag, StringComparison.Ordinal)) continue;
+            if (!IsInstalled(screen) || !MadeByMod(screen)) continue;
             if (!Unhook(screen)) Lock(screen);
             // Drivers just destroyed let go of their fields at the end of the update.
             else screen.RunInUpdates(1, () => Guard.Home.Run("keeping a dock tab's look", () =>
@@ -337,17 +289,15 @@ internal static class Dock
 
     // ---- Remembering the dock's order ------------------------------------------------------------------------------
 
-    // Some tabs put themselves first again when they load (by setting their order to -999), so the order chosen in the
-    // Dock tab is remembered (the screens slot's tag) and put back after loading.
-    private static void RememberOrder(RadiantDash dash)
-    {
-        var container = dash.ScreensContainer;
-        if (container != null) container.Tag = string.Join(NameSeparator, OnDock(dash).Select(s => s.Slot.Name));
-    }
+    // The order chosen in the Dock tab is remembered (by name, in the mod's own save: DashSave.OrderNames) and put back
+    // after loading: the game's save has the game's own order, and some tabs put themselves first again when they load
+    // (by setting their order to -999).
+    private static void RememberOrder(RadiantDash dash) =>
+        DashSave.OrderNames = string.Join(NameSeparator, OnDock(dash).Select(s => s.Slot.Name));
 
     private static void RestoreOrder(RadiantDash dash)
     {
-        var names = (dash.ScreensContainer?.Tag ?? "").Split(NameSeparator, StringSplitOptions.RemoveEmptyEntries).ToList();
+        var names = (DashSave.OrderNames ?? "").Split(NameSeparator, StringSplitOptions.RemoveEmptyEntries).ToList();
         if (names.Count == 0) return;
         var dock = OnDock(dash);
         // Remembered tabs in their remembered order; any others stay just after the tab they follow now.
@@ -539,8 +489,9 @@ internal static class Dock
 
         ui.Style.MinWidth = 200f;
         ui.Style.FlexibleWidth = 1f;
-        // The game's own tabs have their names set by the game (translated), so only the others can be renamed.
-        if (editing && !screen.Label.IsDriven)
+        // Only the mod's own tabs can be renamed: the game's are named by the game (translated), and a new name on
+        // another mod's tab would end up in the game's save.
+        if (editing && MadeByMod(screen) && !screen.Label.IsDriven)
         {
             var field = ui.TextField(label, parseRTF: false);
             field.Text.Color.Value = colorX.White;
@@ -621,7 +572,10 @@ internal static class Dock
     {
         // A tab whose own code drives its position can't be moved; the others still are.
         for (var i = 0; i < order.Count; i++)
+        {
+            DashSave.RememberOrder(order[i]);
             if (!order[i].Slot.OrderOffset_Field.IsDriven) order[i].Slot.OrderOffset = i * 100;
+        }
         // The dock's own order is remembered (RestoreOrder).
         var dash = order.Count > 0 ? DashOf(order[0].Slot) : null;
         if (dash != null && order[0].Slot.Parent == dash.ScreensContainer) RememberOrder(dash);
@@ -630,6 +584,7 @@ internal static class Dock
     private static void MoveInto(RadiantDash dash, RadiantDashScreen screen, RadiantDashScreen folder)
     {
         var from = screen.Slot.Parent?.Parent?.GetComponent<RadiantDashScreen>();
+        DashSave.RememberOrder(screen);
         var contents = Contents(folder);
         var last = ScreensUnder(contents).LastOrDefault();
         screen.Slot.SetParent(contents, keepGlobalTransform: false);
@@ -659,7 +614,7 @@ internal static class Dock
     private static void Rename(RadiantDashScreen screen, string? name)
     {
         name = name?.Trim();
-        if (string.IsNullOrEmpty(name) || screen.IsRemoved || screen.Label.IsDriven || screen.Label.Value == name) return;
+        if (string.IsNullOrEmpty(name) || screen.IsRemoved || !MadeByMod(screen) || screen.Label.IsDriven || screen.Label.Value == name) return;
         screen.Label.Value = name;
         if (IsFolder(screen) || IsCustom(screen)) screen.Slot.Name = name!;
         screen.NotifyModified();

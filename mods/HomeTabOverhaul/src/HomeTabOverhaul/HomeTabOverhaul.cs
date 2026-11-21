@@ -7,7 +7,8 @@ namespace HomeTabOverhaul;
 
 // Reworks the dash's Home screen: a fixed panel of big everyday facets on the left, and fold-out tabs of facets on the
 // right. Everything the mod builds is made of ordinary engine parts (grid containers, facets, buttons and drivers), so
-// it saves with the dash, works with UI Edit mode, and keeps working even if the mod is removed later.
+// it works with UI Edit mode. It's saved in the mod's own save, never in the dash's (DashSave): taking the mod out
+// leaves the normal dash and the game's own Home.
 #if DASHBOARD_OVERHAUL
 // Built into DashboardOverhaul, this is one part of the combined mod rather than a mod of its own: RML loads only one
 // mod per DLL. The part's settings sit in DashboardOverhaul's settings, each name starting with KeyPrefix.
@@ -30,9 +31,9 @@ public class HomeTabOverhaul : ResoniteMod
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> Enabled = new(KeyPrefix + "enabled",
-        "Turns the whole mod on or off. Off: \"Home (old)\" is the Home again (or, without it, the Home loses its tabs), " +
-        "tabs in dock folders go back on the dock, the folders, tabs and Dash Mirror the mod made are set aside, and the " +
-        "dash colour and dimming are switched off. On again: everything comes back as you left it.", () => true);
+        "Turns the whole mod on or off. Off: your own Home is back, tabs in dock folders go back on the dock, the " +
+        "folders, tabs and Dash Mirror the mod made are set aside, and the dash colour and dimming are switched off. " +
+        "On again: everything comes back as you left it.", () => true);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> ShowTabs = new(KeyPrefix + "home_tabs",
@@ -68,6 +69,7 @@ public class HomeTabOverhaul : ResoniteMod
             TemplatePatches.Apply(harmony);
             ScreenPatches.Apply(harmony);
             DockPatches.Apply(harmony);
+            DashSave.Patch(harmony);
             Msg("Patched the dash: Home screen, desktop facet dragging, install buttons, facet icons.");
             // Switching settings in the mod settings applies them straight away.
             // Only this mod's own settings: inside DashboardOverhaul the other parts' settings share the same configuration.

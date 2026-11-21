@@ -43,6 +43,14 @@ internal static class EngineCheck
         Field(typeof(RadiantDash), "_screenButtons");
         Field(typeof(RadiantDashButton), "_icon");
         Method(typeof(RadiantDashScreen), "BuildBackground", [typeof(FrooxEngine.UIX.UIBuilder), typeof(bool)]);
+        // The mod's own save beside the dash's, and keeping the dash's own save clean (DashSave, Upgrade).
+        Method(typeof(Workspace), "SaveChanges", []);
+        Method(typeof(Workspace), "MarkModified", []);
+        Method(typeof(Workspace), "LoadWorkspaceFromPath", [typeof(string), typeof(string)]);
+        Field(typeof(Workspace), "_unsavedChanges");
+        Field(typeof(Workspace), "_currentRecord");
+        Field(typeof(GridContainerPreset), "_initializedVersion");
+        Method(typeof(HomeScreenInitializer), "GetVersion", []);
         return missing;
     }
 }

@@ -8,8 +8,8 @@ namespace HomeTabOverhaul.Patches;
 // Most built-in button facets are cloud templates (TemplateFacetPreset). Each one has a dynamic variable
 // "flip_horizontal" that decides which side the icon is on (New World and Open Home ship with it on = icon left,
 // Paste, Nameplates, Freeform Dash, 2FA, Debug and Seated Mode with it off = icon right). When a template finishes
-// loading into the dash, we switch it on so every icon sits left of its text. It's a saved value on the facet, so it
-// stays; a game update that reloads the template runs this again.
+// loading into one of the mod's own tabs (its Home), we switch it on so every icon sits left of its text. It's a saved
+// value on the facet, so it stays (in the mod's own save); the game's own screens are left as they are.
 internal static class TemplatePatches
 {
     public static void Apply(Harmony harmony)
@@ -26,6 +26,8 @@ internal static class TemplatePatches
         {
             if (root == null || !root.World.IsUserspace()) return;
             var facet = root.GetComponentInParents<Facet>();
+            var screen = (facet?.Slot ?? root).GetComponentInParents<RadiantDashScreen>();
+            if (screen == null || !Dock.MadeByMod(screen)) return;
             var changed = false;
             foreach (var flip in (facet?.Slot ?? root).GetComponentsInChildren<DynamicValueVariable<bool>>(v => v.VariableName.Value == "flip_horizontal"))
             {

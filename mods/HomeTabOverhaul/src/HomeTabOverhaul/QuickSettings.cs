@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Elements.Core;
 using FrooxEngine;
@@ -11,9 +12,10 @@ namespace HomeTabOverhaul;
 //   - Earmuff and Edit Dash UI: toggle buttons made only of engine parts (a ButtonToggle on a field kept in sync with
 //     the game setting / UI Edit mode, and a label driven from it), so they work without the mod too.
 //   - Dimness: a slider (0–80 %) that darkens everything you see (Dimmer). Its value is the slider's own, saved with
-//     the dash; the mod applies it.
+//     the mod's Home; the mod applies it.
 //   - Dash Colour: a row of colour swatches that tint the background of every dash screen. The chosen swatch is kept
-//     in a ValueField on the facet, saved with the dash; the mod applies it.
+//     in a ValueField on the facet, saved with the mod's Home; the mod applies it. The game's own screens are saved
+//     without it (DashSave), so they're the normal colour without the mod.
 internal static class QuickSettings
 {
     public const string DimnessTag = "HomeTabOverhaul.Dimness";
@@ -173,6 +175,25 @@ internal static class QuickSettings
     }
 
     private static bool IsBackground(colorX tint) => MathX.Abs(tint.a - UserspaceRadiantDash.DEFAULT_BACKGROUND.a) < 0.02f;
+
+    // For the game's save of the dash (DashSave): the game's own screens without the dash colour, through `set` (which
+    // notes the old value to put back). Only the saved backgrounds: a grid screen's own, and an older screen's
+    // Background setting (the background it draws isn't saved).
+    public static void ClearForSave(IEnumerable<RadiantDashScreen> screens, Action<IField<colorX>, colorX> set)
+    {
+        var color = UserspaceRadiantDash.DEFAULT_BACKGROUND;
+        foreach (var screen in screens)
+        {
+            if (Dock.MadeByMod(screen)) continue;
+            if (screen is GridContainerScreen grid && grid.GridContainer != null)
+            {
+                var slot = grid.GridContainer.BackgroundRoot.Slot;
+                if (slot.GetComponent<TiledRawImage>() is { } tiled && IsBackground(tiled.Tint.Value)) set(tiled.Tint, color);
+                if (slot.GetComponent<Image>() is { } image && IsBackground(image.Tint.Value)) set(image.Tint, color);
+            }
+            else if (screen is LegacyRadiantScreenWrapper legacy) set(legacy.Background, color);
+        }
+    }
 
     // ---- Applying saved values when the Home loads -------------------------------------------------------------------
 

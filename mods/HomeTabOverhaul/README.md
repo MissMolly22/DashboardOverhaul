@@ -16,12 +16,13 @@ dash's dock into folders.
 
 ## Features
 
-Everything the mod builds is ordinary dash UI (facets, grids, buttons, drivers), so it's saved with your dash and you
-can rearrange it in **UI Edit mode** like any other facet.
+Everything the mod builds is ordinary dash UI (facets, grids, buttons, drivers), so you can rearrange it in **UI Edit
+mode** like any other facet.
 
 **First run**
 
-Your current Home is kept as a dock tab called **Home (old)**, then the Home is rebuilt in the new layout.
+The new Home is a tab of its own, in the Home's place on the dock. Your current Home isn't changed: it's set aside
+while the mod is on, and it's your Home again whenever the mod is off or taken out.
 
 **Top of the Home**
 
@@ -70,8 +71,8 @@ In UI Edit mode:
 - **Delete** (press twice) removes a tab or folder you made, or an installed tab; a folder's tabs go back on the
   dock.
 
-Folders, the order, colours and your tabs are saved with the dash and kept through restarts; only a full dash reset in
-the game resets them.
+Folders, the order, colours and your tabs are kept through restarts, in the mod's own save (see
+[How it's saved](#how-its-saved)).
 
 **Desktop UI editing**
 
@@ -89,7 +90,7 @@ Change these in the RML mod settings or in `rml_config/HomeTabOverhaul.json`. Th
 
 | Setting | Default | What it does |
 |---|---|---|
-| `enabled` | true | Turns the whole mod on or off. Off: **Home (old)** is the Home again (or, without it, the Home loses its tabs), tabs in dock folders go back on the dock, the folders, tabs and Dash Mirror the mod made are set aside, and Dash Colour and Dimness switch off. On again: everything comes back as you left it. |
+| `enabled` | true | Turns the whole mod on or off. Off: your own Home is back, tabs in dock folders go back on the dock in their own order, the folders, tabs and Dash Mirror the mod made are set aside, and Dash Colour and Dimness switch off. On again: everything comes back as you left it. |
 | `home_tabs` | true | Off: one Home page with the game's facets in their usual places and the mod's around them. Each layout keeps its own changes when you switch. |
 | `show_dividers` | true | The divider lines between the Home's top, its tabs and the side area. |
 
@@ -98,8 +99,21 @@ Change these in the RML mod settings or in `rml_config/HomeTabOverhaul.json`. Th
 - **No cloud items.** Everything on the Home is built by the mod itself or is the game's own. The only thing it
   fetches is the public events list from `https://resonite-communities.com/v1/events` (at most every 15 minutes, while
   the events list is showing).
-- **Before uninstalling the mod,** turn `enabled` off: Home (old) becomes your Home again and every tab goes back on
-  the dock.
+- **Uninstalling:** just take the DLL out. See below.
+
+## How it's saved
+
+Resonite saves your dash's tabs to your cloud account, and a game without the mod loads that same save. So the mod
+keeps everything it makes (the new Home, dock folders, new tabs, the Dash Mirror, the dock order and the dash colour)
+in a save of its own, next to the dash's. Each time the game saves your dash, the mod hands it the dash as the game
+made it: your own Home in its place, every tab back on the dock in its own order, no dash colour. Then it puts its
+own things straight back, so you never see a change.
+
+That means taking the mod out (or playing on a computer without it) always gives you the normal dash and your own
+Home, and putting it back brings back the new Home as you left it.
+
+If you used a version from before this was added, the first start moves your setup over: the new Home moves into the
+mod's own save, and "Home (old)" becomes your own Home again.
 
 ## If a Resonite update breaks it
 
