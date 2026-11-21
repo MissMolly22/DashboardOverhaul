@@ -3,8 +3,12 @@
 A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) mod that reworks five of the dash's
 tabs: Contacts, Home, Inventory, Settings and Worlds. It's one DLL; switch any of the five off in its mod settings.
 
-> **Note:** this is a vibe-coded mod. It was made with [Claude Code](https://claude.com/claude-code), Anthropic's AI
-> coding assistant: I described what I wanted and tested every step in-game, and Claude wrote the code.
+**Uninstalling restores your whole dashboard** to exactly how it was before you installed the mod: your own Home, every
+tab in its usual place and order, and the normal colours. Just delete the DLL (see [Uninstalling](#uninstalling)).
+
+> **Note:** this is a vibe-coded mod. The code was written by Claude (the Claude Opus 5.5 model) in
+> [Claude Code](https://claude.com/claude-code), Anthropic's AI coding assistant: I described what I wanted and tested
+> every step in-game. The code was also checked over by several human programmers for QA.
 
 | Tab | What it does | Details |
 | --- | --- | --- |
