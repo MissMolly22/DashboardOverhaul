@@ -16,7 +16,9 @@ internal sealed class JsonStore(string directory)
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     private readonly object _writeLock = new();
-    private long _latestSave;
+    // The latest save asked for, per file: an older one still waiting is skipped (per file, so one account's save
+    // never skips another's).
+    private readonly System.Collections.Generic.Dictionary<string, long> _latest = new();
 
     public static string DefaultDirectory()
     {
@@ -56,12 +58,13 @@ internal sealed class JsonStore(string directory)
     {
         string json = JsonSerializer.Serialize(data, Options);
         string path = PathFor(userId);
-        long ticket = Interlocked.Increment(ref _latestSave);
+        long ticket;
+        lock (_latest) _latest[path] = ticket = _latest.GetValueOrDefault(path) + 1;
         Task.Run(() =>
         {
             lock (_writeLock)
             {
-                if (ticket != Interlocked.Read(ref _latestSave)) return;   // a newer save is queued; skip this one
+                lock (_latest) if (_latest[path] != ticket) return;   // a newer save of this file is queued; skip this one
                 try
                 {
                     Directory.CreateDirectory(directory);

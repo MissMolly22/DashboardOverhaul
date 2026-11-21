@@ -63,7 +63,7 @@ internal static class Nameplates
         engine.WorldManager.GetWorlds(worlds);
         foreach (var world in worlds)
         {
-            world.RunSynchronously(() => Guard.Run("updating nameplates", () =>
+            world.RunSynchronously(() => Guard.RunSocial("updating nameplates", () =>
             {
                 // includeLocal: the regular name tag, badges and live indicator live in the user's "Local Name Badge",
                 // a local slot that component searches skip by default.

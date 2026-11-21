@@ -148,7 +148,9 @@ internal static class Favorites
     {
         private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
         private static readonly object WriteLock = new();
-        private static long _latestSave;
+        // The latest save asked for, per file: an older one still waiting is skipped (per file, so one account's save
+        // never skips another's).
+        private static readonly System.Collections.Generic.Dictionary<string, long> Latest = new();
 
         private static string Directory()
         {
@@ -187,12 +189,13 @@ internal static class Favorites
         {
             string json = JsonSerializer.Serialize(data, Options);
             string path = PathFor(userId);
-            long ticket = Interlocked.Increment(ref _latestSave);
+            long ticket;
+        lock (Latest) Latest[path] = ticket = Latest.GetValueOrDefault(path) + 1;
             Task.Run(() =>
             {
                 lock (WriteLock)
                 {
-                    if (ticket != Interlocked.Read(ref _latestSave)) return;   // a newer save is queued; skip this one
+                    lock (Latest) if (Latest[path] != ticket) return;   // a newer save of this file is queued; skip this one
                     try
                     {
                         System.IO.Directory.CreateDirectory(Directory());

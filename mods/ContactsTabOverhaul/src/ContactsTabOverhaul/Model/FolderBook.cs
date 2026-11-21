@@ -43,15 +43,19 @@ internal sealed class FolderBook
         }
     }
 
-    // The book for the logged-in account, loaded on first use and kept for the session.
+    // The book for the logged-in account, loaded on first use and kept for the session. Locked: personal space and
+    // nameplate choices look it up from other worlds' threads too.
     public static FolderBook For(string ownerId)
     {
-        if (!Books.TryGetValue(ownerId, out var book))
+        lock (Books)
         {
-            _sharedStore ??= new JsonFolderStore(JsonFolderStore.DefaultDirectory(), JsonFolderStore.LegacyDirectories());
-            Books[ownerId] = book = new FolderBook(ownerId, _sharedStore);
+            if (!Books.TryGetValue(ownerId, out var book))
+            {
+                _sharedStore ??= new JsonFolderStore(JsonFolderStore.DefaultDirectory(), JsonFolderStore.LegacyDirectories());
+                Books[ownerId] = book = new FolderBook(ownerId, _sharedStore);
+            }
+            return book;
         }
-        return book;
     }
 
     public IReadOnlyList<FolderEntry> Folders => _data.Folders;

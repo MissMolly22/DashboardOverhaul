@@ -38,9 +38,9 @@ internal static class DialogPatches
     // The same choice for the live (streaming) indicator.
     private static bool BeforeLiveShouldBeVisible(FrooxEngine.CommonAvatar.AvatarLiveIndicator __instance, ref bool __result)
     {
-        if (Guard.Disabled) return true;
+        if (Guard.SocialDisabled) return true;
         bool decided = false, visible = false;
-        Guard.Run("choosing a live indicator", () => decided = Nameplates.TryDecideLive(__instance, out visible));
+        Guard.RunSocial("choosing a live indicator", () => decided = Nameplates.TryDecideLive(__instance, out visible));
         if (decided) __result = visible;
         return !decided;
     }
@@ -48,15 +48,15 @@ internal static class DialogPatches
     // After the engine works out someone's blocking: add personal space hiding if they're in your space.
     private static void AfterUpdateBlocking(FrooxEngine.User __instance)
     {
-        if (!Guard.Disabled) Guard.Run("applying personal space", () => PersonalSpace.AfterUpdateBlocking(__instance));
+        if (!Guard.SocialDisabled) Guard.RunSocial("applying personal space", () => PersonalSpace.AfterUpdateBlocking(__instance));
     }
 
     // Decides nameplate visibility for people whose custom nameplate you've hidden; everyone else runs the original.
     private static bool BeforeShouldBeVisible(AvatarNameplateVisibilityDriver __instance, ref bool __result)
     {
-        if (Guard.Disabled) return true;
+        if (Guard.SocialDisabled) return true;
         bool decided = false, visible = false;
-        Guard.Run("choosing a nameplate", () => decided = Nameplates.TryDecide(__instance, out visible));
+        Guard.RunSocial("choosing a nameplate", () => decided = Nameplates.TryDecide(__instance, out visible));
         if (decided) __result = visible;
         return !decided;
     }

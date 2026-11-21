@@ -49,7 +49,7 @@ internal static class PersonalSpace
             for (int tick = 1; ; tick++)
             {
                 await Task.Delay(CheckMilliseconds);
-                if (Guard.Disabled)
+                if (Guard.SocialDisabled)
                 {
                     // The mod switched itself off: one last pass gives everyone back and removes our markers.
                     CheckWorlds(engine, everywhere: false);
@@ -96,7 +96,7 @@ internal static class PersonalSpace
     private static void Check(World world)
     {
         var me = world.LocalUser;
-        if (Guard.Disabled)
+        if (Guard.SocialDisabled)
         {
             // The mod switched itself off: give everyone back and remove our marker.
             List<User> back;
@@ -105,7 +105,7 @@ internal static class PersonalSpace
             if (me?.Root?.Slot.FindChild(MarkerName) is { } marker) marker.Destroy();
             return;
         }
-        Guard.Run("checking personal space", () =>
+        Guard.RunSocial("checking personal space", () =>
         {
             bool busy = CheckWorld(world, me);
             lock (BusyWorlds)
