@@ -28,6 +28,7 @@ internal static class EngineCheck
         (typeof(AxisMultiViewportPanner), "ViewportIndex", typeof(Sync<int>)),
         (typeof(LegacyWorldDetail), "_leftDetailsRoot", typeof(SyncRef<Slot>)),
         (typeof(LegacyWorldDetail), "_selectedItem", typeof(object)),
+        (typeof(Workspace), "_unsavedChanges", typeof(Sync<bool>)),
     ];
 
     private static readonly (Type Owner, string Name, Type[]? Parameters)[] Methods =
@@ -40,6 +41,7 @@ internal static class EngineCheck
         (typeof(WorldFilterFacetPreset), "Build", [typeof(Facet), typeof(Slot), typeof(int?)]),
         (typeof(FacetPreset), "OnLoading", null),
         (typeof(LocaleResource), "Format", [typeof(string), typeof(Dictionary<string, object>), typeof(bool)]),
+        (typeof(Workspace), "SaveChanges", []),
     ];
 
     public static List<string> FindMissingMembers()

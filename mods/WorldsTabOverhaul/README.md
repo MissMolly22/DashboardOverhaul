@@ -79,10 +79,10 @@ groups you can manage; other people's worlds in the Group Worlds list aren't tag
 Resonite saves your dash layout to the cloud. The mod never edits the game's own category buttons: it draws its own
 list on top of them each session, and those additions are never saved. Removing the mod brings the normal list back.
 
-The one exception is the search bar position. Moving it is the same as rearranging panels yourself in dash edit
-mode, so the saved dash may keep it even without the mod. The mod moves it again each session, the first time you
-open the Worlds tab. Turn off `search_bar_at_bottom` (and restart) to move it back above the list. If you've
-arranged those panels yourself, the mod leaves them alone.
+Moving the search bar below the list is a real layout change (like rearranging panels yourself in dash edit mode),
+so it's kept out of the save: each time the game saves your dash, the mod puts the search bar back above the list for
+that moment and moves it down again straight after. The saved dash always has the game's own layout, so removing
+the mod leaves nothing behind. If you've arranged those panels yourself, the mod leaves them alone.
 
 ## Your data
 

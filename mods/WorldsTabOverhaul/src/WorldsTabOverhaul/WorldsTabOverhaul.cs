@@ -88,6 +88,8 @@ public class WorldsTabOverhaul : ResoniteMod
             postfix: new HarmonyMethod(typeof(Labels), nameof(Labels.AfterFormat)));
         harmony.Patch(AccessTools.DeclaredMethod(typeof(LegacyWorldDetail), "UpdateSelected"),
             postfix: new HarmonyMethod(typeof(DetailButtons), nameof(DetailButtons.AfterUpdateSelected)));
+        // Keeps the moved search bar out of the dash's cloud save, so removing the mod leaves the game's own layout.
+        SaveHook.Apply(harmony);
         FavoritesFeed.Init();
         if (Config != null) Config.OnThisConfigurationChanged += change => ModState.OnSettingChanged(change.Key);
         Msg("Patched the Worlds tab.");
