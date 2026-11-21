@@ -40,6 +40,10 @@ internal static class FolderMover
 
     public static bool Busy(InventoryBrowser browser) => Status.ContainsKey(browser);
 
+    // Only one folder move at a time across every inventory window, so two windows can never move the same folder at
+    // once (both would make a new folder and move the same items).
+    private static bool AnyBusy => Status.Count > 0;
+
     // ---- checks --------------------------------------------------------------------------------------------------
 
     public static string? WhyNot(RecordDirectory folder, RecordDirectory? to, string name)
@@ -53,6 +57,11 @@ internal static class FolderMover
         if ((folder.EntryRecord?.OwnerId ?? folder.OwnerId) != to.OwnerId && !folder.IsLink) return "a different inventory";
         if (folder.IsLink && folder.LinkRecord.OwnerId != to.OwnerId) return "a different inventory";
         if (to == from && name == folder.Name) return "already there";
+        // A rename that only changes capital letters would leave two folders whose paths differ only in case. If the
+        // cloud matches paths without regard to case, the old one would show the moved items too, and deleting that
+        // leftover with the game's Delete would delete them. So it's refused; renaming via a different name works.
+        if (to == from && string.Equals(name, folder.Name, StringComparison.OrdinalIgnoreCase))
+            return "only the capital letters would change; rename it to something else first, then to this";
         for (var check = to; check != null; check = check.ParentDirectory)
             if (check == folder) return "a folder can't go inside itself";
         if (to.CurrentLoadState != RecordDirectory.LoadState.NotLoaded &&
@@ -98,7 +107,7 @@ internal static class FolderMover
     public static void MoveMany(InventoryBrowser browser, IReadOnlyList<RecordDirectory> folders, RecordDirectory to, string? newName = null)
     {
         if (folders.Count == 0) return;
-        if (Busy(browser))
+        if (AnyBusy)
         {
             NotificationMessage.SpawnTextMessage("Please wait for the current folder move to finish.", colorX.Orange);
             return;
@@ -261,15 +270,31 @@ internal static class FolderMover
         }
         Status[browser] = $"Tidying up {label}…";
         int kept = 0;
+        bool topKept = false;
         foreach (var old in Enumerable.Reverse(tree))
         {
             var contents = await browser.Cloud.Records.GetRecords<Record>(old.OwnerId, null, old.ChildRecordPath);
             if (contents.IsOK && contents.Entity.Count == 0 && old.DirectoryRecord != null)
                 await browser.Engine.RecordManager.DeleteRecord(old.DirectoryRecord);
-            else kept++;
+            else
+            {
+                kept++;
+                if (old == folder) topKept = true;
+            }
         }
         if (kept > 0)
         {
+            // The old folder is still there (what's left in it keeps it), so it goes back in the view, loaded fresh
+            // from the cloud when opened. That way you can see what's left in it, and nothing else can take its name.
+            if (topKept && folder.DirectoryRecord != null &&
+                !from.Subdirectories.Any(d => d.DirectoryRecord?.RecordId == folder.DirectoryRecord.RecordId))
+            {
+                from.subdirectories.Add(new RecordDirectory(folder.DirectoryRecord, from, browser.Engine));
+                Guard.Run("showing the folder that was kept", () =>
+                {
+                    if (browser.CurrentDirectory == from) browser.Open(from, SlideSwapRegion.Slide.None);
+                });
+            }
             ResoniteMod.Warn($"Kept {kept} old folder(s) of {folder.Path} because the cloud didn't confirm they were empty.");
             NotificationMessage.SpawnTextMessage($"Moved {label}. {kept} old folder(s) weren't confirmed empty, so they were kept; check them later.", colorX.Orange);
         }
