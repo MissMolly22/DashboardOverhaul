@@ -20,7 +20,8 @@ tab in its usual place and order, and the normal colours. Just delete the DLL (s
 
 ## Installation
 
-1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) (RML 5.x).
+1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) **5.0.4 or newer**
+   (Resonite's .NET 11 update, 2026.11.24, needs at least 5.0.4).
 2. Download **DashboardOverhaul.dll** from the [latest release](https://github.com/MissMolly22/DashboardOverhaul/releases/latest)
    and put it in `rml_mods` in your Resonite folder.
 3. Start Resonite. All five tabs are on.
