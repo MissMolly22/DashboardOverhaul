@@ -42,7 +42,7 @@ internal static class FolderMover
 
     // Only one folder move at a time across every inventory window, so two windows can never move the same folder at
     // once (both would make a new folder and move the same items).
-    private static bool AnyBusy => Status.Count > 0;
+    public static bool AnyBusy => Status.Count > 0;
 
     // ---- checks --------------------------------------------------------------------------------------------------
 
@@ -54,6 +54,7 @@ internal static class FolderMover
         if (name.Contains('\\') || name.Contains('/')) return "names can't contain / or \\";
         if (to.IsLink || !to.CanWrite || !from.CanWrite) return "not your inventory";
         if (to.OwnerId == "NONE") return "not a real folder";
+        if (IsPublic(folder)) return PublicReason;
         if ((folder.EntryRecord?.OwnerId ?? folder.OwnerId) != to.OwnerId && !folder.IsLink) return "a different inventory";
         if (folder.IsLink && folder.LinkRecord.OwnerId != to.OwnerId) return "a different inventory";
         if (to == from && name == folder.Name) return "already there";
@@ -84,7 +85,7 @@ internal static class FolderMover
             if (!result.saved)
             {
                 record.Name = old;
-                NotificationMessage.SpawnTextMessage("Couldn't rename it; try again after the folder refreshes.", colorX.Red);
+                Notice.Show(browser, "Couldn't rename it; try again after the folder refreshes.", colorX.Red);
             }
             Guard.Run("refreshing after a rename", () =>
             {
@@ -95,9 +96,156 @@ internal static class FolderMover
 
     // ---- folders -------------------------------------------------------------------------------------------------
 
+    // A public folder is reached by its path (other people's links to it, shared URLs), and a move or rename makes a new
+    // folder at a new path, so those would stop working. So public folders aren't moved or renamed, and neither are
+    // folders with a public folder somewhere inside (moving those moves the public one too). Shared links are single
+    // records that point at a folder; moving one changes nothing for anyone else.
+    public static bool IsPublic(RecordDirectory folder) =>
+        !folder.IsLink && (folder.EntryRecord?.IsPublic == true || folder.DirectoryRecord?.IsPublic == true);
+
+    private const string PublicReason = "it's public, and links to it would stop working";
+
+    private static string PublicInsideReason(RecordDirectory inside) =>
+        $"the public folder {Sorter.RawName(inside.Name)} is inside it, and links to that would stop working";
+
     public static void Rename(InventoryBrowser browser, RecordDirectory folder, string name)
     {
         if (folder.ParentDirectory is { } parent) Move(browser, folder, parent, name.Trim());
+    }
+
+    // ---- moving or renaming a big folder asks first -----------------------------------------------------------------
+
+    // A move or rename makes a new folder and moves everything inside into it, so every item is uploaded again. Past
+    // this many items, the path bar asks first (Confirm / Cancel) and nothing changes until you confirm.
+    public const int AskOver = 20;
+
+    public sealed record PendingMove(IReadOnlyList<RecordDirectory> Folders, RecordDirectory To, string? NewName, int Items,
+        bool IsRename, Action? OnStart);
+
+    private static readonly Dictionary<InventoryBrowser, PendingMove> Pending = new();
+
+    public static PendingMove? PendingOf(InventoryBrowser browser) => Pending.TryGetValue(browser, out var pending) ? pending : null;
+
+    // The Rename button.
+    public static void AskRename(InventoryBrowser browser, RecordDirectory folder, string name)
+    {
+        if (folder.ParentDirectory is { } parent) AskMove(browser, [folder], parent, name.Trim());
+    }
+
+    // Dropping folders somewhere, or renaming one: first looks through everything inside (counting the items, and
+    // refusing if there's a public folder in there), then moves straight away or, past AskOver items, asks.
+    // `onStart` runs only once the move really starts.
+    public static void AskMove(InventoryBrowser browser, IReadOnlyList<RecordDirectory> folders, RecordDirectory to,
+        string? newName = null, Action? onStart = null)
+    {
+        if (folders.Count == 0) return;
+        bool isRename = newName != null;
+        if (AnyBusy)
+        {
+            Notice.Show(browser, "Please wait for the current folder move to finish.", colorX.Orange);
+            return;
+        }
+        foreach (var folder in folders)
+            if (WhyNot(folder, to, newName ?? folder.Name) is { } reason)
+            {
+                Notice.Show(browser, $"Can't {(isRename ? "rename" : "move")} {Sorter.RawName(folder.Name)}: {reason}.", colorX.Orange);
+                return;
+            }
+        Pending.Remove(browser);
+        var trees = folders.Where(f => !f.IsLink).ToList();
+        if (trees.Count == 0)   // shared links are single records
+        {
+            onStart?.Invoke();
+            MoveMany(browser, folders, to, newName);
+            return;
+        }
+        string label = folders.Count == 1 ? Sorter.RawName(folders[0].Name) : $"{folders.Count} folders";
+        Status[browser] = $"Checking {label}…";   // also keeps other moves out until it's done
+        BrowserPatches.RedrawPathBar(browser);
+        browser.StartTask(async () =>
+        {
+            int items = 0;
+            RecordDirectory? publicOne = null;
+            RecordDirectory? publicIn = null;
+            try
+            {
+                foreach (var folder in trees)
+                {
+                    var scan = await Scan(browser, folder, label);
+                    items += scan.Items;
+                    if (scan.Public != null) { publicOne = scan.Public; publicIn = folder; break; }
+                }
+            }
+            catch (Exception ex)
+            {
+                ResoniteMod.Warn($"Couldn't look through {label} before moving it: {ex}");
+                Notice.Show(browser, $"Couldn't load {label} to check what's in it; try again.", colorX.Red);
+                return;
+            }
+            finally
+            {
+                Status.Remove(browser);
+                Guard.Run("refreshing the path bar", () => BrowserPatches.RedrawPathBar(browser));
+            }
+            if (publicOne != null)
+                Notice.Show(browser, $"Can't {(isRename ? "rename" : "move")} {Sorter.RawName(publicIn!.Name)}: {PublicInsideReason(publicOne)}.", colorX.Orange);
+            else if (items > AskOver)
+            {
+                Pending[browser] = new PendingMove(folders, to, newName, items, isRename, onStart);
+                Guard.Run("asking before a move", () => BrowserPatches.RedrawPathBar(browser));
+            }
+            else
+            {
+                onStart?.Invoke();
+                MoveMany(browser, folders, to, newName);
+            }
+        });
+    }
+
+    public static void Confirm(InventoryBrowser browser)
+    {
+        if (Pending.Remove(browser, out var pending))
+        {
+            pending.OnStart?.Invoke();
+            MoveMany(browser, pending.Folders, pending.To, pending.NewName);
+        }
+        BrowserPatches.RedrawPathBar(browser);
+    }
+
+    // Nothing has changed yet, so cancelling just forgets the request.
+    public static void Cancel(InventoryBrowser browser)
+    {
+        Pending.Remove(browser);
+        BrowserPatches.RedrawPathBar(browser);
+    }
+
+    // Everything inside, loaded level by level: how many items there are (links to other people's folders count as one
+    // item each and aren't looked into), and the first public folder among the folders inside (if any).
+    private static async Task<(int Items, RecordDirectory? Public)> Scan(InventoryBrowser browser, RecordDirectory folder, string label)
+    {
+        int items = 0, folders = 0;
+        var level = new List<RecordDirectory> { folder };
+        while (level.Count > 0)
+        {
+            var next = new List<RecordDirectory>();
+            foreach (var directory in level)
+            {
+                Status[browser] = $"Checking {label}… {++folders} folders, {items} items";
+                Guard.Run("refreshing the path bar", () => BrowserPatches.RedrawPathBar(browser));
+                await directory.EnsureFullyLoaded();
+                if (directory.CurrentLoadState != RecordDirectory.LoadState.FullyLoaded)
+                    throw new InvalidOperationException($"couldn't load {directory.Path}");
+                items += directory.Records.Count;
+                foreach (var sub in directory.Subdirectories)
+                {
+                    if (sub.IsLink) { items++; continue; }
+                    if (IsPublic(sub)) return (items, sub);
+                    next.Add(sub);
+                }
+            }
+            level = next;
+        }
+        return (items, null);
     }
 
     public static void Move(InventoryBrowser browser, RecordDirectory folder, RecordDirectory to, string? newName = null) =>
@@ -109,13 +257,13 @@ internal static class FolderMover
         if (folders.Count == 0) return;
         if (AnyBusy)
         {
-            NotificationMessage.SpawnTextMessage("Please wait for the current folder move to finish.", colorX.Orange);
+            Notice.Show(browser, "Please wait for the current folder move to finish.", colorX.Orange);
             return;
         }
         foreach (var folder in folders)
             if (WhyNot(folder, to, newName ?? folder.Name) is { } reason)
             {
-                NotificationMessage.SpawnTextMessage($"Can't move {Sorter.RawName(folder.Name)}: {reason}.", colorX.Orange);
+                Notice.Show(browser, $"Can't move {Sorter.RawName(folder.Name)}: {reason}.", colorX.Orange);
                 return;
             }
         Status[browser] = "Preparing to move…";
@@ -129,7 +277,7 @@ internal static class FolderMover
                     string name = newName ?? folder.Name;
                     if (WhyNot(folder, to, name) is { } late)
                     {
-                        NotificationMessage.SpawnTextMessage($"Can't move {Sorter.RawName(folder.Name)}: {late}.", colorX.Orange);
+                        Notice.Show(browser, $"Can't move {Sorter.RawName(folder.Name)}: {late}.", colorX.Orange);
                         continue;
                     }
                     var from = folder.ParentDirectory!;
@@ -140,7 +288,7 @@ internal static class FolderMover
             catch (Exception ex)
             {
                 ResoniteMod.Warn($"Moving folders stopped: {ex}");
-                NotificationMessage.SpawnTextMessage("A folder move stopped part way. Nothing was lost; see the log.", colorX.Red);
+                Notice.Show(browser, "A folder move stopped part way. Nothing was lost; see the log.", colorX.Red);
             }
             finally
             {
@@ -192,6 +340,12 @@ internal static class FolderMover
                 tree.Add(directory);
             }
             level = level.SelectMany(d => d.Subdirectories.ToArray()).Where(d => !d.IsLink).ToList();
+        }
+        // A public folder inside would move too (to a new path), breaking links to it: nothing is changed.
+        if (tree.Skip(1).FirstOrDefault(IsPublic) is { } inside)
+        {
+            Notice.Show(browser, $"Can't move {label}: {PublicInsideReason(inside)}.", colorX.Orange);
+            return;
         }
         int total = tree.Sum(d => d.Records.Count + d.Subdirectories.Count(s => s.IsLink));
         int done = 0;
@@ -265,7 +419,7 @@ internal static class FolderMover
         if (failed > 0)
         {
             ResoniteMod.Warn($"{failed} upload(s) failed while moving {folder.Path}; the old folder was kept.");
-            NotificationMessage.SpawnTextMessage($"Moved {label}, but {failed} upload(s) failed, so the old folder was kept. The game retries them at your next login.", colorX.Orange);
+            Notice.Show(browser, $"Moved {label}, but {failed} upload(s) failed, so the old folder was kept. The game retries them at your next login.", colorX.Orange);
             return;
         }
         Status[browser] = $"Tidying up {label}…";
@@ -296,7 +450,7 @@ internal static class FolderMover
                 });
             }
             ResoniteMod.Warn($"Kept {kept} old folder(s) of {folder.Path} because the cloud didn't confirm they were empty.");
-            NotificationMessage.SpawnTextMessage($"Moved {label}. {kept} old folder(s) weren't confirmed empty, so they were kept; check them later.", colorX.Orange);
+            Notice.Show(browser, $"Moved {label}. {kept} old folder(s) weren't confirmed empty, so they were kept; check them later.", colorX.Orange);
         }
         else ResoniteMod.Msg($"Moved {folder.Path} to {to.ChildRecordPath}\\{name}.");
     }

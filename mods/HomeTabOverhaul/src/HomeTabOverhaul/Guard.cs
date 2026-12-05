@@ -11,6 +11,7 @@ internal sealed class Guard(string feature)
     public static readonly Guard Home = new("the Home screen");
     public static readonly Guard Drag = new("desktop facet dragging");
     public static readonly Guard Actions = new("the install and spawn buttons");
+    public static readonly Guard SyncBar = new("the sync status");
 
     public bool Disabled { get; private set; }
 

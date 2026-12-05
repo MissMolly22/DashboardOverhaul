@@ -46,6 +46,7 @@ internal sealed class Search(InventoryBrowser browser)
     ];
 
     private readonly HashSet<string> _filters = [];
+    private Dictionary<Record, RecordDirectory> _sources = [];   // the real folder each result item is in
     private int _generation;
     private double _typedAt = -1;
     private bool _opening;
@@ -181,11 +182,12 @@ internal sealed class Search(InventoryBrowser browser)
             {
                 var directories = await Crawl(start, generation);
                 if (!IsCurrent(generation)) return;
-                var (folders, items, total) = Match(start, directories, terms, filters);
+                var (folders, items, sources, total) = Match(start, directories, terms, filters);
                 browser.RunSynchronously(() => Guard.Run("showing search results", () =>
                 {
                     if (!IsCurrent(generation) || browser.IsRemoved) return;
                     _crawling = false;
+                    _sources = sources;
                     ShowResults(folders, items, total);
                 }));
             }
@@ -252,11 +254,12 @@ internal sealed class Search(InventoryBrowser browser)
         }
     }
 
-    private static (List<RecordDirectory> Folders, List<Record> Items, int Total) Match(RecordDirectory start,
-        List<RecordDirectory> directories, string[] terms, HashSet<string> filters)
+    private static (List<RecordDirectory> Folders, List<Record> Items, Dictionary<Record, RecordDirectory> Sources, int Total)
+        Match(RecordDirectory start, List<RecordDirectory> directories, string[] terms, HashSet<string> filters)
     {
         var folders = new List<RecordDirectory>();
         var items = new List<Record>();
+        var sources = new Dictionary<Record, RecordDirectory>();
         int total = 0;
         foreach (var directory in directories)
         {
@@ -269,10 +272,14 @@ internal sealed class Search(InventoryBrowser browser)
             {
                 if (!ItemPasses(record, terms, filters)) continue;
                 total++;
-                if (folders.Count + items.Count < MaxResults) items.Add(record);
+                if (folders.Count + items.Count < MaxResults)
+                {
+                    items.Add(record);
+                    sources[record] = directory;
+                }
             }
         }
-        return (folders, items, total);
+        return (folders, items, sources, total);
     }
 
     private void ShowResults(List<RecordDirectory> folders, List<Record> items, int total)
@@ -284,6 +291,30 @@ internal sealed class Search(InventoryBrowser browser)
         Status = total == 0 ? "No matches" : total > MaxResults ? $"{total} found (first {MaxResults} shown)" : $"{total} found";
         Dirty = true;
         OpenInternal(results);
+    }
+
+    // The real folder a result item is in (the results view only lists it), or null if it isn't a result.
+    public RecordDirectory? SourceOf(Record record) => _sources.GetValueOrDefault(record);
+
+    // Things moved out of the results (dragged to another folder): they leave the results view.
+    public void Forget(IReadOnlyCollection<object> entries)
+    {
+        if (ResultsDir == null || entries.Count == 0) return;
+        int removed = 0;
+        foreach (var entry in entries)
+        {
+            if (entry is Record record && ResultsDir.records.Remove(record))
+            {
+                _sources.Remove(record);
+                removed++;
+            }
+            else if (entry is RecordDirectory folder && ResultsDir.subdirectories.Remove(folder)) removed++;
+        }
+        if (removed == 0) return;
+        ResultCount = Math.Max(0, ResultCount - removed);
+        Status = ResultCount == 0 ? "No matches" : $"{ResultCount} found";
+        Dirty = true;
+        if (ShowingResults) OpenInternal(ResultsDir);
     }
 
     private void OpenInternal(RecordDirectory directory)

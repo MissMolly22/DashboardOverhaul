@@ -50,7 +50,20 @@ internal static class PathBar
 
         Ui.Flexible(ui);
         int ticked = editing ? Dragging.TickedOf(browser).Count : 0;
-        if (FolderMover.StatusOf(browser) is { } moving)
+        if (FolderMover.PendingOf(browser) is { } asking) AskMove(ui, browser, asking);
+        else if (Notice.Of(browser) is { } notice)
+        {
+            // A message about the last thing you did ("Can't move that there: …"), for a few seconds; ✕ closes it.
+            var text = ui.Text((LocaleString)$"<b>⚠ {notice.Text}</b>", bestFit: true, Alignment.MiddleCenter);
+            text.Color.Value = notice.Color == colorX.Red ? Ui.Hex("#ff8080") : Ui.Hex("#ffc58a");
+            text.AutoSizeMax.Value = 20f;
+            Ui.Fixed(ui, 44f);
+            ui.Style.ButtonTextAlignment = Alignment.MiddleCenter;
+            var close = ui.Button((LocaleString)"✕");
+            Ui.UseBaseColor(close, Ui.PathSegment);
+            close.LocalPressed += (_, _) => Guard.Run("closing a message", () => Notice.Clear(browser));
+        }
+        else if (FolderMover.StatusOf(browser) is { } moving)
         {
             // A folder move is running: say how far it got (redrawn about twice a second, see BrowserPatches).
             var status = ui.Text((LocaleString)$"<b>{moving}</b>", bestFit: true, Alignment.MiddleCenter);
@@ -66,16 +79,18 @@ internal static class PathBar
                 bestFit: true, Alignment.MiddleCenter);
             hint.Color.Value = Ui.Hex("#ffc58a");
             hint.AutoSizeMax.Value = 20f;
+            SelectAll(ui, browser);
         }
         else if (editing) SelectionControls(ui, browser, ticked);
         else ui.Empty("Spacer");
 
-        if (editing || browser.CurrentDirectory is { CanWrite: true } here && here.OwnerId != "NONE") EditToggle(ui, browser, editing);
+        bool results = BrowserPatches.SearchOf(browser) is { ShowingResults: true };
+        if (editing || results || browser.CurrentDirectory is { CanWrite: true } here && here.OwnerId != "NONE") EditToggle(ui, browser, editing);
         var place = BrowserPatches.PlaceOf(browser.CurrentDirectory);
         if (place != null) PinToggle(ui, place);
     }
 
-    // While things are ticked:   N selected   [Clear]   [Delete N]
+    // While things are ticked:   N selected   [Clear]   [Select all]   [Delete N]   (no Delete in search results)
     // Delete needs a second click within 3 seconds, like the game's own Delete button. Ticked folders are deleted with
     // everything in them (the game's own folder delete), and the confirm text says so.
     private static double _deleteArmedUntil;
@@ -91,6 +106,10 @@ internal static class PathBar
         var clear = ui.Button((LocaleString)"Clear");
         Ui.UseBaseColor(clear, Ui.PathSegment);
         clear.LocalPressed += (_, _) => Guard.Run("clearing ticks", () => Dragging.ClearTicks(browser));
+        if (!Dragging.AllTicked(browser)) SelectAll(ui, browser);
+
+        // Search results only list things that live in other folders: delete them from their own folder.
+        if (BrowserPatches.SearchOf(browser) is { ShowingResults: true }) return;
 
         bool hasFolders = Dragging.TickedOf(browser).Any(e => e is RecordDirectory);
         bool armed = browser.Time.WorldTime < _deleteArmedUntil;
@@ -112,6 +131,39 @@ internal static class PathBar
             BrowserPatches.RedrawPathBar(browser);
             browser.RunInSeconds(3.1f, () => Guard.Run("disarming delete", () => BrowserPatches.RedrawPathBar(browser)));
         });
+    }
+
+    // "Select all": ticks every item and folder showing in the open folder (or in the search results).
+    private static void SelectAll(UIBuilder ui, InventoryBrowser browser)
+    {
+        Ui.Fixed(ui, 120f);
+        ui.Style.ButtonTextAlignment = Alignment.MiddleCenter;
+        var all = ui.Button((LocaleString)"Select all");
+        Ui.UseBaseColor(all, Ui.PathSegment);
+        all.LocalPressed += (_, _) => Guard.Run("selecting everything", () => Dragging.TickAll(browser));
+    }
+
+    // Before moving or renaming folders with more than FolderMover.AskOver items in them (nothing changes until Confirm):
+    //   ⚠ Moving the folder Avatars (312 items) uploads every item again. Keep Resonite open until All Synced.  [Confirm] [Cancel]
+    private static void AskMove(UIBuilder ui, InventoryBrowser browser, FolderMover.PendingMove pending)
+    {
+        string what = pending.Folders.Count == 1 ? $"the folder {Sorter.RawName(pending.Folders[0].Name)}" : $"{pending.Folders.Count} folders";
+        string action = pending.IsRename ? $"Renaming {what} to {Sorter.RawName(pending.NewName)}" : $"Moving {what} to {Sorter.RawName(pending.To.Name)}";
+        var text = ui.Text((LocaleString)$"<b>⚠ {action} moves {pending.Items} items, and they all sync again. Keep Resonite open until it says All Synced.</b>",
+            bestFit: true, Alignment.MiddleRight);
+        text.Color.Value = Ui.Hex("#ffc58a");
+        text.AutoSizeMax.Value = 22f;
+
+        ui.Style.ButtonTextAlignment = Alignment.MiddleCenter;
+        Ui.Fixed(ui, 120f);
+        var go = ui.Button((LocaleString)"Confirm");
+        Ui.UseBaseColor(go, Ui.Hex("#5c4024"));
+        go.Label.Color.Value = Ui.Hex("#ffc58a");
+        go.LocalPressed += (_, _) => Guard.Run("moving a folder", () => FolderMover.Confirm(browser));
+        Ui.Fixed(ui, 110f);
+        var cancel = ui.Button((LocaleString)"Cancel");
+        Ui.UseBaseColor(cancel, Ui.PathSegment);
+        cancel.LocalPressed += (_, _) => Guard.Run("cancelling a move", () => FolderMover.Cancel(browser));
     }
 
     // "✎ Edit inventory": turns on drag-to-move (see Dragging). Orange while on.

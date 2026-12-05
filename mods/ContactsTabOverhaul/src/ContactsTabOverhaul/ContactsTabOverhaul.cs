@@ -25,7 +25,7 @@ public class ContactsTabOverhaul : ResoniteMod
 
     public override string Name => "ContactsTabOverhaul";
     public override string Author => "Miss-Molly";
-    public override string Version => "1.3.0";
+    public override string Version => "1.3.1";
     public override string Link => "https://github.com/MissMolly22/ContactsTabOverhaul";
 
     [AutoRegisterConfigKey]

@@ -53,7 +53,13 @@ arrange them.
   - Shared folders (the cyan ones that point into someone else's inventory) are never searched.
 - **Sort**: Default, Alphabetical, File Size, Types, or **Custom** (your own order, see edit mode).
 - **Details** of the selected item or folder: type, size, where it is, when it was last changed, public or private.
-- **Rename** items and folders.
+  For a folder, how many items and folders it holds, counting everything in its subfolders (but not what's inside
+  shared links to other people's folders).
+- **Rename** items and folders. Renaming or moving a folder with more than 20 items in it (subfolders included) asks
+  first in the path bar: it says how many items will move and sync again, with **Confirm** and **Cancel**. Nothing
+  changes until you confirm. Your own public folders (ones you made public to share) can't be renamed or moved, and neither can a folder
+  with one inside it: other people's links to them would stop working. Shared folders that link into someone else's
+  inventory can be renamed and moved freely.
 - **Folder colour**: eight colours for your own folders. Public and shared folders keep their cyan colour.
 
 **Edit mode** (✎ Edit inventory in the path bar)
@@ -61,9 +67,15 @@ arrange them.
 - Every item and folder gets an orange frame and a tick box.
 - **Drag** an item or folder onto a folder to move it there: a folder tile, a folder in the path bar (to move up), or
   a pinned or recent folder in the sidebar. The thumbnail follows the pointer, and the folder under it lights up
-  green. A folder you can't drop into (one in a different inventory) lights up red.
+  green. Where letting go wouldn't move it (a folder in a different inventory, or something that can't be moved, like
+  your own public folder), the folder lights up red and the thumbnail shows a red 🚫 sign.
+- Messages about moving and renaming ("Can't move that there: …") show in the path bar for a few seconds, rather than
+  in front of you in the world.
 - **Tick** several things to move them together, or to delete them all with **Delete N** (press twice to confirm;
-  ticked folders are deleted with everything in them, the same as the game's Delete button).
+  ticked folders are deleted with everything in them, the same as the game's Delete button). **Select all** ticks
+  everything in the folder (with a "This folder" search, everything that's showing).
+- **Search results** work too: drag a result (or several ticked ones) onto a folder, for example one in the sidebar,
+  and it moves there from wherever it was; it then leaves the results. To delete, open the item's own folder.
 - With **Sort: Custom**, drop on the left or right side of a tile to put things before or after it. On a folder only
   its outer edges do that; its middle still means "move into". Each folder keeps its own order.
 - While editing, double-clicking an item doesn't spawn it, and dragging on tiles doesn't scroll (use the scroll wheel
@@ -143,7 +155,6 @@ Moves, renames and deletes are real changes to your inventory, made through the 
 ## Known limits
 
 - There's no undo for moves or deletes.
-- Things can't be dragged straight out of search results; open the item's folder first.
 - Moving between your inventory and a group's isn't supported (it would mean copying, not moving).
 - A pinned folder that was deleted somewhere else (another computer, another mod) stays pinned until you click it.
 - A moved folder lands at the end of its new folder's custom order.

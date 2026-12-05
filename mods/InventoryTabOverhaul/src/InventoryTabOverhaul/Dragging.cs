@@ -58,6 +58,8 @@ internal static class Dragging
         public Slot? TargetSlot;
         public Placement Placement;
         public Slot? Ghost;
+        public bool Unmovable;              // something being dragged can't be moved anywhere (your own public folder)
+        public bool? ShowingNo;             // whether the ghost shows the red "can't" sign
     }
 
     private static readonly Dictionary<InventoryBrowser, Drag> Current = new();
@@ -84,6 +86,24 @@ internal static class Dragging
             Decorate(browser, BrowserPatches.IsEditing(browser));
             BrowserPatches.RedrawPathBar(browser);
         }
+    }
+
+    // The items and folders whose tiles are showing (a "This folder" search hides the ones that don't match).
+    private static List<object> Showing(InventoryBrowser browser) =>
+        Tiles(browser).Where(t => t.Slot.IsActive).Select(t => EntryOf(t.Tile)).OfType<object>().ToList();
+
+    public static bool AllTicked(InventoryBrowser browser)
+    {
+        var showing = Showing(browser);
+        return showing.Count > 0 && showing.All(TickedOf(browser).Contains);
+    }
+
+    // Select all: ticks every tile that's showing.
+    public static void TickAll(InventoryBrowser browser)
+    {
+        TickedOf(browser).UnionWith(Showing(browser));
+        Decorate(browser, true);
+        BrowserPatches.RedrawPathBar(browser);
     }
 
     private static void ToggleTick(InventoryBrowser browser, object entry)
@@ -201,7 +221,6 @@ internal static class Dragging
     private static void OnPressing(InventoryBrowser browser, InventoryItemUI tile, IButton button, ButtonEventData data)
     {
         if (!BrowserPatches.IsEditing(browser) || EntryOf(tile) is not { } entry) return;
-        if (BrowserPatches.SearchOf(browser) is { ShowingResults: true }) return;
         if (!Current.TryGetValue(browser, out var drag) || drag.Tile != tile)
         {
             Clear(browser);
@@ -215,18 +234,40 @@ internal static class Dragging
             // Dragging a ticked tile takes everything ticked along; an unticked one goes alone.
             drag.Entries = TickedOf(browser).Contains(entry) ? TickedHere(browser) : [entry];
             drag.Ghost = BuildGhost(browser, tile, drag.Entries.Count);
+            drag.Unmovable = drag.Entries.Any(e => e is RecordDirectory folder && FolderMover.IsPublic(folder));
         }
 
         MoveGhost(browser, drag.Ghost, data.localPoint);
-        var (target, placement) = FindTarget(canvas, data.localPoint, drag.Entries);
-        if (target == drag.TargetSlot && placement == drag.Placement) return;
+        // Search results aren't a real folder, so there's no order to arrange there.
+        bool canReorder = BrowserPatches.SearchOf(browser) is not { ShowingResults: true };
+        var (target, placement) = FindTarget(canvas, data.localPoint, drag.Entries, canReorder);
+        if (target == drag.TargetSlot && placement == drag.Placement && drag.ShowingNo != null) return;
+        // Like a file explorer: a red "no" sign on the dragged thumbnail wherever letting go wouldn't move it.
+        bool cantDrop = target != null && placement == Placement.Into && CantDropInto(browser, drag.Entries, target);
+        bool no = drag.Unmovable || placement == Placement.Blocked || cantDrop;
+        if (drag.ShowingNo != no) ShowNo(drag.Ghost, no);
+        drag.ShowingNo = no;
         drag.Highlight?.Destroy();
         drag.Highlight = target == null ? null
-            : placement == Placement.Into ? Highlight(target, DropGreen)
+            : placement == Placement.Into ? Highlight(target, no ? BlockedRed : DropGreen)
             : placement == Placement.Blocked ? Highlight(target, BlockedRed)
             : InsertionBar(target, placement == Placement.After);
         drag.TargetSlot = target;
         drag.Placement = placement;
+    }
+
+    // A folder tile under the pointer that none of the dragged things could go into (already there, a folder into
+    // itself, …). Sidebar and path bar folders are only known once they're loaded, so they're checked when dropped.
+    private static bool CantDropInto(InventoryBrowser browser, List<object> entries, Slot target)
+    {
+        if (target.GetComponent<InventoryItemUI>() is not { Directory: { } to }) return false;
+        var search = BrowserPatches.SearchOf(browser) is { ShowingResults: true } results ? results : null;
+        return entries.All(entry => entry switch
+        {
+            Record record => Mover.WhyNot(record, search != null ? search.SourceOf(record) : browser.CurrentDirectory, to) != null,
+            RecordDirectory folder => FolderMover.WhyNot(folder, to, folder.Name) != null,
+            _ => true,
+        });
     }
 
     private static void OnReleased(InventoryBrowser browser, InventoryItemUI tile)
@@ -244,7 +285,7 @@ internal static class Dragging
             // Within one inventory a move only changes which folder a record says it's in. Between your inventory and
             // a group's it would mean copying everything into the other inventory and deleting the originals, which
             // this mod doesn't do.
-            NotificationMessage.SpawnTextMessage("Things can only be moved within the same inventory (yours, or one group's).", colorX.Orange);
+            Notice.Show(browser, "Things can only be moved within the same inventory (yours, or one group's).", colorX.Orange);
             return;
         }
         if (placement != Placement.Into)
@@ -267,12 +308,37 @@ internal static class Dragging
     }
 
     // Items move straight away (Mover); folders then move one after another (FolderMover).
+    //
+    // From search results, each item moves from the real folder it's in (the results view only lists it), and the
+    // things being moved leave the results.
     private static void Drop(InventoryBrowser browser, List<object> entries, RecordDirectory from, RecordDirectory to)
     {
         var items = entries.OfType<Record>().ToList();
         var folders = entries.OfType<RecordDirectory>().ToList();
+        if (BrowserPatches.SearchOf(browser) is { ShowingResults: true } search)
+        {
+            var leaving = new List<object>();
+            foreach (var group in items.GroupBy(search.SourceOf))
+            {
+                if (group.Key is not { } source) continue;
+                var movable = group.Where(r => Mover.WhyNot(r, source, to) == null).ToList();
+                if (movable.Count == 0)
+                {
+                    Notice.Show(browser, $"Can't move that there: {Mover.WhyNot(group.First(), source, to)}.", colorX.Orange);
+                    continue;
+                }
+                Mover.MoveItems(browser, movable, source, to);
+                leaving.AddRange(movable);
+            }
+            // Folders leave the results only once their move really starts (a big one asks first, and can be cancelled).
+            if (folders.Count > 0) FolderMover.AskMove(browser, folders, to, onStart: () => search.Forget(folders));
+            TickedOf(browser).ExceptWith(entries);
+            search.Forget(leaving);
+            BrowserPatches.RedrawPathBar(browser);
+            return;
+        }
         if (items.Count > 0) Mover.MoveItems(browser, items, from, to);
-        if (folders.Count > 0) FolderMover.MoveMany(browser, folders, to);
+        if (folders.Count > 0) FolderMover.AskMove(browser, folders, to);
         TickedOf(browser).ExceptWith(entries);
         BrowserPatches.RedrawPathBar(browser);
     }
@@ -292,7 +358,7 @@ internal static class Dragging
     // "into"), then a tile. With Sort: Custom, dropping on the left or right part of a tile of the same kind places the
     // dragged things before or after it (on a folder only its outer edges do that; its middle still means "into").
     // Shared/link folders and the folders being dragged are never moved into.
-    private static (Slot? Slot, Placement Placement) FindTarget(Canvas canvas, float2 point, List<object> dragged)
+    private static (Slot? Slot, Placement Placement) FindTarget(Canvas canvas, float2 point, List<object> dragged, bool canReorder)
     {
         var rects = new List<RectTransform>();
         canvas.GetIntersectingTransformsIntern(point, rects);
@@ -303,17 +369,17 @@ internal static class Dragging
             {
                 if (Targets.TryGetValue(slot, out var place))
                     return (slot, dragged.All(e => OwnerOf(e) == place.OwnerId) ? Placement.Into : Placement.Blocked);
-                if (tileHit.Slot == null && slot.GetComponent<InventoryItemUI>() is { } tile && TilePlacement(tile, point, dragged) is { } placement)
+                if (tileHit.Slot == null && slot.GetComponent<InventoryItemUI>() is { } tile && TilePlacement(tile, point, dragged, canReorder) is { } placement)
                     tileHit = (slot, placement);
             }
         }
         return tileHit;
     }
 
-    private static Placement? TilePlacement(InventoryItemUI tile, float2 point, List<object> dragged)
+    private static Placement? TilePlacement(InventoryItemUI tile, float2 point, List<object> dragged, bool canReorder)
     {
         if (EntryOf(tile) is not { } entry || dragged.Contains(entry)) return null;
-        bool reorder = Places.Sort == SortMode.Custom
+        bool reorder = canReorder && Places.Sort == SortMode.Custom
                        && (tile.Item != null ? dragged.All(e => e is Record) : dragged.All(e => e is RecordDirectory));
         float x = tile.Slot.GetComponent<RectTransform>().ComputeGlobalComputeRect().GetNormalizedPoint(point).x;
         if (tile.Directory is { IsLink: false })
@@ -369,8 +435,24 @@ internal static class Dragging
         picture.OffsetMax.Value = new float2(-4f, -4f);
         var image = picture.Slot.AttachComponent<Image>();
         image.PreserveAspect.Value = true;
-        if (Ui.IconOf(tile.Button) is { } icon && icon.Sprite.Target != null) image.Sprite.Target = icon.Sprite.Target;
+        if (tile.Directory != null)
+        {
+            // A folder tile's own picture is part of its frame, so the ghost shows a folder icon instead.
+            image.Sprite.Target = picture.Slot.AttachSprite(OfficialAssets.Common.Icons.Folder);
+            image.Tint.Value = FolderMover.IsPublic(tile.Directory) || tile.Directory.IsLink ? colorX.FromHexCode("#5ee8ff") : colorX.White;
+        }
+        else if (Ui.IconOf(tile.Button) is { } icon && icon.Sprite.Target != null) image.Sprite.Target = icon.Sprite.Target;
         else image.Tint.Value = colorX.Clear;
+
+        // The red "no" sign, shown while letting go wouldn't move anything (ShowNo).
+        var no = Box(rect.Slot, NoName, new float2(0.3f, -0.15f), new float2(1.15f, 0.7f));
+        var sign = no.Slot.AttachComponent<Text>();
+        sign.Content.Value = "🚫";
+        sign.Align = Alignment.MiddleCenter;
+        sign.Color.Value = BlockedRed;
+        sign.AutoSize = true;
+        sign.AutoSizeMax.Value = 80f;
+        no.Slot.ActiveSelf = false;
 
         if (count > 1)
         {
@@ -384,6 +466,16 @@ internal static class Dragging
             text.AutoSizeMax.Value = 40f;
         }
         return rect.Slot;
+    }
+
+    private const string NoName = "Can't Move";
+
+    private static void ShowNo(Slot? ghost, bool no)
+    {
+        if (ghost is not { IsRemoved: false }) return;
+        if (ghost.FindChild(NoName) is { } sign) sign.ActiveSelf = no;
+        foreach (var frame in ghost.Children.Where(c => c.Name != NoName && c.Name != "Thumbnail" && c.Name != "Count"))
+            if (frame.GetComponent<Image>() is { } line) line.Tint.Value = no ? BlockedRed : EditOrange;
     }
 
     // Places the ghost just below and to the right of the pointer, so it doesn't hide what's being pointed at.

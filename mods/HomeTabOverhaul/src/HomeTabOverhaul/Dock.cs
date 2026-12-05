@@ -145,21 +145,28 @@ internal static class Dock
         Contents(folder).Tag = string.Join(NameSeparator, names);
     }
 
-    // When a screen is registered with the dash (DockPatches) and when the dash loads.
+    // When a screen is registered with the dash (DockPatches) and when the dash loads. A tab taken back into its folder
+    // goes back to its place in it (MoveInto puts it last).
     public static void Regather(RadiantDash dash)
     {
         var dock = OnDock(dash);
         foreach (var folder in dock.Where(IsFolder))
         {
             var inside = Inside(folder).Select(s => s.Slot.Name).ToHashSet();
-            foreach (var name in Remembered(folder))
+            var remembered = Remembered(folder);
+            var moved = false;
+            foreach (var name in remembered)
             {
                 if (inside.Contains(name)) continue;
                 var screen = dock.FirstOrDefault(s => s.Slot.Name == name && !IsFolder(s) && s.Slot.Parent == dash.ScreensContainer);
                 if (screen == null) continue;
                 MoveInto(dash, screen, folder);
                 inside.Add(name);
+                moved = true;
             }
+            // MoveInto remembered each one as last; the order from before is what counts.
+            if (moved) Contents(folder).Tag = string.Join(NameSeparator, remembered);
+            RestoreInside(dash, folder);
         }
     }
 
@@ -289,31 +296,79 @@ internal static class Dock
 
     // ---- Remembering the dock's order ------------------------------------------------------------------------------
 
-    // The order chosen in the Dock tab is remembered (by name, in the mod's own save: DashSave.OrderNames) and put back
-    // after loading: the game's save has the game's own order, and some tabs put themselves first again when they load
-    // (by setting their order to -999).
+    // The order of the dock, and of the tabs in each folder, is remembered by name in the mod's own save (the dock's in
+    // DashSave.OrderNames, a folder's on its contents slot) and put back after loading: the game's save has the game's
+    // own order, tabs in folders come back onto the dock with it, and some tabs put themselves first again when they
+    // load (by setting their order to -999).
+    //
+    // A tab that isn't there right now (another mod's tab, which registers a little after the dash loads, or whose mod
+    // is out for a while) keeps its remembered place: what's remembered is the order seen now with the missing names
+    // kept where they were (MergeOrder), so the tab goes back to the same place when it turns up.
     private static void RememberOrder(RadiantDash dash) =>
-        DashSave.OrderNames = string.Join(NameSeparator, OnDock(dash).Select(s => s.Slot.Name));
+        DashSave.OrderNames = string.Join(NameSeparator, MergeOrder(SplitNames(DashSave.OrderNames), OnDock(dash).Select(s => s.Slot.Name)));
 
-    private static void RestoreOrder(RadiantDash dash)
+    private static void RememberInside(RadiantDashScreen folder) =>
+        Contents(folder).Tag = string.Join(NameSeparator, MergeOrder(Remembered(folder), Inside(folder).Select(s => s.Slot.Name)));
+
+    // Notes the order as it is now (DashSave, just before each save), so the next session starts the same way.
+    public static void RememberAll(RadiantDash dash)
     {
-        var names = (DashSave.OrderNames ?? "").Split(NameSeparator, StringSplitOptions.RemoveEmptyEntries).ToList();
-        if (names.Count == 0) return;
-        var dock = OnDock(dash);
-        // Remembered tabs in their remembered order; any others stay just after the tab they follow now.
+        foreach (var folder in OnDock(dash).Where(IsFolder)) RememberInside(folder);
+        RememberOrder(dash);
+    }
+
+    private static List<string> SplitNames(string? names) =>
+        (names ?? "").Split(NameSeparator, StringSplitOptions.RemoveEmptyEntries).ToList();
+
+    // `current` in its order, with each remembered name that isn't in it put back just after the name it followed.
+    private static List<string> MergeOrder(List<string> remembered, IEnumerable<string> current)
+    {
+        var result = current.Where(n => !string.IsNullOrEmpty(n)).ToList();
+        var present = result.ToHashSet();
+        string? previous = null;
+        foreach (var name in remembered)
+        {
+            if (!present.Contains(name))
+            {
+                result.Insert(previous == null ? 0 : result.IndexOf(previous) + 1, name);
+                present.Add(name);
+            }
+            previous = name;
+        }
+        return result;
+    }
+
+    public static void RestoreOrder(RadiantDash dash)
+    {
+        if (Sorted(OnDock(dash), SplitNames(DashSave.OrderNames)) is not { } order) return;
+        Renumber(order);
+        dash.MarkScreensDirty();
+        ResoniteMod.Msg("Put the dock back in its saved order.");
+    }
+
+    private static void RestoreInside(RadiantDash dash, RadiantDashScreen folder)
+    {
+        if (Sorted(Inside(folder), Remembered(folder)) is not { } order) return;
+        Renumber(order);
+        BuildTiles(dash, folder);
+        ResoniteMod.Msg($"Put the tabs in folder \"{folder.Label.Value}\" back in their saved order.");
+    }
+
+    // The screens in the remembered order (any not remembered stay just after the screen they follow now), or null if
+    // they already are.
+    private static List<RadiantDashScreen>? Sorted(List<RadiantDashScreen> screens, List<string> names)
+    {
+        if (names.Count == 0) return null;
         var key = new Dictionary<RadiantDashScreen, float>();
         var last = -1f;
-        foreach (var screen in dock)
+        foreach (var screen in screens)
         {
             var index = names.IndexOf(screen.Slot.Name);
             last = index >= 0 ? index : last + 0.001f;
             key[screen] = last;
         }
-        var order = dock.OrderBy(s => key[s]).ToList();
-        if (order.SequenceEqual(dock)) return;
-        Renumber(order);
-        dash.MarkScreensDirty();
-        ResoniteMod.Msg("Put the dock back in its saved order.");
+        var order = screens.OrderBy(s => key[s]).ToList();
+        return order.SequenceEqual(screens) ? null : order;
     }
 
     // ---- The editor (the Dock tab on the Home) -------------------------------------------------------------------
@@ -576,9 +631,11 @@ internal static class Dock
             DashSave.RememberOrder(order[i]);
             if (!order[i].Slot.OrderOffset_Field.IsDriven) order[i].Slot.OrderOffset = i * 100;
         }
-        // The dock's own order is remembered (RestoreOrder).
+        // The dock's own order, or the folder's, is remembered (RestoreOrder, RestoreInside).
         var dash = order.Count > 0 ? DashOf(order[0].Slot) : null;
         if (dash != null && order[0].Slot.Parent == dash.ScreensContainer) RememberOrder(dash);
+        else if (order.Count > 0 && order[0].Slot.Parent?.Parent?.GetComponent<RadiantDashScreen>() is { } folder && IsFolder(folder))
+            RememberInside(folder);
     }
 
     private static void MoveInto(RadiantDash dash, RadiantDashScreen screen, RadiantDashScreen folder)
@@ -738,7 +795,10 @@ internal static class Dock
         if (IsFolder(screen))
             foreach (var nested in Inside(screen).AsEnumerable().Reverse()) TakeOut(dash, nested, screen);
         if (dash.CurrentScreen.Target == screen) dash.CurrentScreen.Target = OnDock(dash).FirstOrDefault(s => s != screen);
+        var slotName = screen.Slot.Name;
         screen.Slot.Destroy();
+        // Gone for good, so it no longer has a place to go back to.
+        DashSave.OrderNames = string.Join(NameSeparator, SplitNames(DashSave.OrderNames).Where(n => n != slotName));
         dash.MarkScreensDirty();
         ResoniteMod.Msg($"Deleted dock {(IsFolder(screen) ? "folder" : "tab")} \"{name}\".");
         editor.RunInUpdates(1, () => Guard.Home.Run("showing the dock", () => Refresh(editor)));

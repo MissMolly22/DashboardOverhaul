@@ -10,7 +10,8 @@ namespace HomeTabOverhaul.Patches;
 // are added to the end of the list: the game looks screens up through it (GetScreen: "open the inventory", the
 // contacts from a notification…) and keeps their size in step with the dash.
 // RadiantDash.RegisterScreen puts a screen on the dock; some mods do that with their tab every session (Mod
-// Settings), which would take it out of its folder, so the folders take back the tabs they remember.
+// Settings), which would take it out of its folder, so the folders take back the tabs they remember, and a tab that
+// arrives after the dock was put in order goes to its remembered place.
 internal static class DockPatches
 {
     public static void Apply(Harmony harmony)
@@ -38,7 +39,10 @@ internal static class DockPatches
         var dash = __instance;
         dash.RunInUpdates(5, () =>
         {
-            if (!dash.IsRemoved) Guard.Home.Run("putting tabs back in their dock folders", () => Dock.Regather(dash));
+            if (dash.IsRemoved || !DashSave.Attached) return;
+            Guard.Home.Run("putting tabs back in their dock folders", () => Dock.Regather(dash));
+            // A tab that turns up late (or puts itself first) goes back to its remembered place on the dock.
+            Guard.Home.Run("putting the dock back in order", () => Dock.RestoreOrder(dash));
         });
     }
 }

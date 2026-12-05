@@ -27,7 +27,7 @@ public class HomeTabOverhaul : ResoniteMod
 
     public override string Name => "HomeTabOverhaul";
     public override string Author => "Miss-Molly";
-    public override string Version => "1.1.0";
+    public override string Version => "1.2.0";
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> Enabled = new(KeyPrefix + "enabled",
@@ -70,7 +70,8 @@ public class HomeTabOverhaul : ResoniteMod
             ScreenPatches.Apply(harmony);
             DockPatches.Apply(harmony);
             DashSave.Patch(harmony);
-            Msg("Patched the dash: Home screen, desktop facet dragging, install buttons, facet icons.");
+            SyncBar.Apply(harmony);
+            Msg("Patched the dash: Home screen, desktop facet dragging, install buttons, facet icons, sync status.");
             // Switching settings in the mod settings applies them straight away.
             // Only this mod's own settings: inside DashboardOverhaul the other parts' settings share the same configuration.
             if (Config != null) Config.OnThisConfigurationChanged += change =>

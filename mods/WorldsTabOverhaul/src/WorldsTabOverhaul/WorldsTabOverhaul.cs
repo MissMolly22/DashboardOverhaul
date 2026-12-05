@@ -29,7 +29,7 @@ public class WorldsTabOverhaul : ResoniteMod
 
     public override string Name => "WorldsTabOverhaul";
     public override string Author => "Miss-Molly";
-    public override string Version => "1.0.2";
+    public override string Version => "1.1.0";
     public override string Link => "https://github.com/MissMolly22/WorldsTabOverhaul";
 
     [AutoRegisterConfigKey]

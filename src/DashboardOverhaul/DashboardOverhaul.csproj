@@ -7,7 +7,7 @@
     <ResonitePath Condition="'$(ResonitePath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Resonite</ResonitePath>
     <ResoniteInstallOnBuild>true</ResoniteInstallOnBuild>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>Miss-Molly</Authors>
     <!-- Turns each tab overhaul's mod class into a DashboardOverhaul.Part (see Part.cs). -->
     <DefineConstants>$(DefineConstants);DASHBOARD_OVERHAUL</DefineConstants>

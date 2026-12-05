@@ -311,6 +311,8 @@ internal static class DashSave
         {
             if (state.Attached)
             {
+                // The order everything is in now, so the next session starts the same way (Dock.RestoreOrder).
+                Dock.RememberAll(state.Dash);
                 __state = undo;
                 Detach(state, undo);
             }

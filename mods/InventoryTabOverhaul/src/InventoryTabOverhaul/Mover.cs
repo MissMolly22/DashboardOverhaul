@@ -58,7 +58,7 @@ internal static class Mover
                     if (!await MoveOne(browser, record, from, to)) failed++;
                 }
                 if (failed > 0)
-                    NotificationMessage.SpawnTextMessage($"Couldn't move {failed} item(s); try again after the folder refreshes.", colorX.Red);
+                    Notice.Show(browser, $"Couldn't move {failed} item(s); try again after the folder refreshes.", colorX.Red);
             }
             catch (Exception ex)
             {

@@ -10,7 +10,8 @@ namespace WorldsTabOverhaul;
 // Adds two buttons to the Actions grid of the big world window (the one with Get World Orb, Copy World URL...):
 //  - "Add to Favorite Worlds" / "Remove from Favorite Worlds", the same list the thumbnail hearts use;
 //  - "Set as Cloud Home", which sets the same profile favourite as the inventory's "Set as Home" button, so it's
-//    the world Resonite hosts and loads into when the game starts. It needs a second press to confirm.
+//    the world Resonite hosts and loads into when the game starts. It needs a second press to confirm, and only shows
+//    on worlds that can be a Cloud Home (CanBeHome).
 // The window rebuilds that grid whenever the selection changes, so the buttons are added after every rebuild.
 internal static class DetailButtons
 {
@@ -63,6 +64,7 @@ internal static class DetailButtons
             favorite.LabelText = FavoriteLabel(detail, record);
         });
 
+        if (!CanBeHome(detail, record)) return;
         var home = ui.Button((LocaleString)HomeLabel(detail, record));
         home.Slot.Name = HomeSlotName;
         bool armed = false;
@@ -96,6 +98,12 @@ internal static class DetailButtons
     // The same kind of address the inventory stores: the world record's resrec:/// URL.
     private static Uri HomeUri(LegacyWorldDetail detail, Record record) =>
         detail.Cloud.Platform.GetRecordUri(record.OwnerId, record.RecordId);
+
+    // The game's own rule (InventoryBrowser.OnItemSelected only offers "Favorite Home" then): a world of your own, or
+    // one in a group whose worlds you can change. Anything else can't be your Cloud Home, so there's no button.
+    private static bool CanBeHome(LegacyWorldDetail detail, Record record) =>
+        IsHome(detail, record) || record.OwnerId == detail.Cloud.CurrentUserID ||
+        detail.Engine.RecordManager.CanModify(record.OwnerId);
 
     private static bool IsHome(LegacyWorldDetail detail, Record record) =>
         detail.Engine.Cloud.Profile.GetCurrentFavorite(FavoriteEntity.Home) == HomeUri(detail, record);

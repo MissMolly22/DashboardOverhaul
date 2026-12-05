@@ -263,7 +263,7 @@ internal static class BrowserPatches
             {
                 if (directory == null)
                 {
-                    NotificationMessage.SpawnTextMessage($"Folder not found: {place.Path.Replace('\\', '/')}", colorX.Red);
+                    Notice.Show(browser, $"Folder not found: {place.Path.Replace('\\', '/')}", colorX.Red);
                     return;
                 }
                 browser._currentOwnerId.Value = place.OwnerId;

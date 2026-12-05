@@ -71,8 +71,15 @@ In UI Edit mode:
 - **Delete** (press twice) removes a tab or folder you made, or an installed tab; a folder's tabs go back on the
   dock.
 
-Folders, the order, colours and your tabs are kept through restarts, in the mod's own save (see
-[How it's saved](#how-its-saved)).
+Folders, the order (of the dock and of the tabs inside each folder), colours and your tabs are kept through restarts,
+in the mod's own save (see [How it's saved](#how-its-saved)). A tab that another mod adds a little after the dash
+loads goes back to its place too.
+
+**Sync status**
+
+Once an upload fails, the game shows "Sync Error" in place of the sync status for the rest of the session, even while
+other things keep syncing. With the mod on, the status keeps showing what's syncing (or All Synced), and the error
+is a small red line along the bottom of it ("Sync error: check the log").
 
 **Desktop UI editing**
 

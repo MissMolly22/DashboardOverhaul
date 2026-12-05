@@ -86,7 +86,23 @@ internal sealed class DetailsPanel
 
     public void RefreshSearch() => _searchBox.Refresh();
 
+    private bool _building;
+
     public void Rebuild()
+    {
+        // A rebuild asked for while one is under way (something it built reacted at once) waits a frame instead of
+        // destroying the half-built panel.
+        if (_building)
+        {
+            _browser.RunInUpdates(1, () => Guard.Run("refreshing the details", Rebuild));
+            return;
+        }
+        _building = true;
+        try { Build(); }
+        finally { _building = false; }
+    }
+
+    private void Build()
     {
         _body.DestroyChildren();
         var ui = new UIBuilder(_body);
@@ -155,8 +171,23 @@ internal sealed class DetailsPanel
         else if (selected.Directory != null)
         {
             Line(ui, "Type", selected.Directory.IsLink ? "Link to a folder" : "Folder");
-            if (selected.Directory.CurrentLoadState != RecordDirectory.LoadState.NotLoaded)
-                Line(ui, "Contains", $"{selected.Directory.Subdirectories.Count} folders, {selected.Directory.Records.Count} items");
+            // Everything in it, subfolders included (not what's inside shared links). Counted in the background.
+            var folder = selected.Directory;
+            if (folder.IsLink)
+            {
+                if (folder.CurrentLoadState != RecordDirectory.LoadState.NotLoaded)
+                    Line(ui, "Contains", $"{folder.Subdirectories.Count} folders, {folder.Records.Count} items");
+            }
+            else if (FolderCount.Of(folder) is { } totals)
+                Line(ui, "Contains", $"{totals.Items} items, {totals.Folders} folders (with subfolders)");
+            else
+            {
+                Line(ui, "Contains", "Counting…");
+                FolderCount.Start(_browser, folder, () =>
+                {
+                    if (!_browser.IsRemoved && _browser.SelectedInventoryItem?.Directory == folder) Rebuild();
+                });
+            }
         }
         // Where it lives; mostly useful in search results, where two "Textures" folders can sit side by side.
         string? location = selected.Directory?.ParentDirectory is { } parent
@@ -184,6 +215,11 @@ internal sealed class DetailsPanel
     {
         var here = _browser.CurrentDirectory;
         if (here is not { CanWrite: true } || here.OwnerId == "NONE") return;
+        if (selected.Directory is { } folder && FolderMover.IsPublic(folder))
+        {
+            Hint(ui, "Public folders can't be renamed or moved: links to them would stop working.");
+            return;
+        }
         string current = selected.Item?.Name ?? selected.Directory?.Name ?? "";
 
         Height(ui, RowHeight);
@@ -199,7 +235,7 @@ internal sealed class DetailsPanel
             string name = (field.TargetString ?? "").Trim();
             if (name.Length == 0 || name == current) return;
             if (selected.Item != null) FolderMover.RenameItem(_browser, selected.Item, name);
-            else if (selected.Directory != null) FolderMover.Rename(_browser, selected.Directory, name);
+            else if (selected.Directory != null) FolderMover.AskRename(_browser, selected.Directory, name);
         });
         ui.NestOut();
         Ui.Flexible(ui);

@@ -41,8 +41,8 @@ on every public world, Public / Published tags on your own worlds, and two extra
 
 - **Add to Favorite Worlds / Remove from Favorite Worlds**: the same list as the hearts.
 - **Set as Cloud Home**: makes this world your cloud home, the one Resonite hosts and loads you into at start-up (the
-  same setting as the inventory's "Set as Home"). Press twice to confirm. Unlike the inventory button, it works on any
-  world, including other people's public worlds; changes you make in a world you don't own can't be saved to it.
+  same setting as the inventory's "Set as Home"). Press twice to confirm. Like the inventory button, it only shows on
+  worlds that can be your cloud home: your own, and those of groups whose worlds you can change.
 
 **Layout**
 
