@@ -28,6 +28,26 @@ tab in its usual place and order, and the normal colours. Just delete the DLL (s
 
 To change settings in-game, install [ResoniteModSettings](https://github.com/badhaloninja/ResoniteModSettings).
 
+### All five tabs, or only some?
+
+There are two ways to get these tab overhauls:
+
+- **DashboardOverhaul** (this mod, recommended): all five in one DLL. If there's a tab you'd rather keep as the game
+  made it, switch that tab off in the settings (see below).
+- **Single tabs**: each tab is also released on its own, as a separate mod, if you only want one or two of them:
+
+| Tab | Download on its own |
+| --- | --- |
+| Contacts | [ContactsTabOverhaul](https://github.com/MissMolly22/ContactsTabOverhaul/releases/latest) |
+| Home | [HomeTabOverhaul](https://github.com/MissMolly22/HomeTabOverhaul/releases/latest) |
+| Inventory | [InventoryTabOverhaul](https://github.com/MissMolly22/InventoryTabOverhaul/releases/latest) |
+| Settings | [SettingsTabOverhaul](https://github.com/MissMolly22/SettingsTabOverhaul/releases/latest) |
+| Worlds | [WorldsTabOverhaul](https://github.com/MissMolly22/WorldsTabOverhaul/releases/latest) |
+
+**Use one or the other, never both.** If `DashboardOverhaul.dll` and a single-tab DLL (like
+`InventoryTabOverhaul.dll`) are both in `rml_mods`, that tab gets changed twice and won't work properly. So when you
+install DashboardOverhaul, take any single-tab DLLs out of `rml_mods` first, and the other way around.
+
 ## Settings
 
 DashboardOverhaul has one settings page, in sections: Contacts, Home, Inventory, Settings, Worlds, and Debug at the

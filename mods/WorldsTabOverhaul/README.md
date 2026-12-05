@@ -51,9 +51,20 @@ on every public world, Public / Published tags on your own worlds, and two extra
 
 ## Installation
 
-1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) (RML 5.x).
+1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) **5.0.4 or newer**.
 2. Download `DashboardOverhaul.dll` from [DashboardOverhaul's releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) and put it in `rml_mods` in your Resonite folder.
 3. Start Resonite. The log should contain `[ResoniteModLoader/DashboardOverhaul] Patched the Worlds tab.`
+
+**All five tabs, or just this one?** This tab comes two ways:
+
+- **In DashboardOverhaul** (recommended): `DashboardOverhaul.dll` from [its releases](https://github.com/MissMolly22/DashboardOverhaul/releases/latest) has all five
+  tab overhauls in one file. Don't want some of them? Switch those tabs off in its settings.
+- **On its own**: `WorldsTabOverhaul.dll` from [this tab's releases](https://github.com/MissMolly22/WorldsTabOverhaul/releases/latest),
+  if you only want this tab (or a few single tabs) and nothing else.
+
+Use one or the other, never both: the same tab would be changed twice. If you switch to DashboardOverhaul, take any
+single-tab DLLs (like `WorldsTabOverhaul.dll`) out of `rml_mods` first; if you switch to single tabs, take
+`DashboardOverhaul.dll` out.
 
 If you used the earlier PublishedWorldMarks mod, delete `PublishedWorldMarks.dll`; WorldsTabOverhaul includes its tags.
 
